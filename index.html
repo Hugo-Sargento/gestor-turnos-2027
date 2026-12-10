@@ -273,37 +273,38 @@
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage {
- font-size: 9pt !important;
- line-height: 1.2 !important;
+ font-size: 8.5pt !important;
+ line-height: 1.15 !important;
  page-break-inside: avoid !important;
  break-inside: avoid !important;
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage table {
- font-size: 8.5pt !important;
+ font-size: 8pt !important;
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage th,
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage td {
- padding: 2.5px 6px !important;
+ padding: 1.5px 5px !important;
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage .sign-clause-box {
- padding: 5px 8px !important;
- font-size: 7.8pt !important;
- line-height: 1.18 !important;
- margin-top: 4px !important;
+ padding: 8px 11px !important;
+ font-size: 8.3pt !important;
+ line-height: 1.25 !important;
+ margin-top: 5px !important;
+ border-width: 1.5px !important;
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage .sign-boxes-grid {
- margin-top: 5px !important;
+ margin-top: 6px !important;
  gap: 7px !important;
  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
  }
 
  body.printing-single-report.printing-portrait-a4 .signature-sheet-onepage .sign-box-item {
- min-height: 108px !important;
- height: 108px !important;
+ min-height: 98px !important;
+ height: 98px !important;
  padding: 6px 8px !important;
  }
 </style>
@@ -1619,7 +1620,7 @@
  "use strict";
 
  const STORAGE_KEY = "gestor_turnos_2027_unificado_v1";
- const BUILD_VERSION = "v2027.8-v25.0.0";
+ const BUILD_VERSION = "v2027.8-v25.0.1";
  const MONTH_NAMES = [
  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -3761,26 +3762,26 @@
  .filter(item => Boolean(item.dateRange));
 
  const renderSimpleNameDateTable = (sectionTitle, items, emptyText) => `
- <div class="mt-1.5">
- <div class="text-center font-extrabold text-xs uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-300 py-1 rounded-t-lg">
+ <div class="mt-1">
+ <div class="text-center font-extrabold text-[11px] uppercase tracking-wider text-slate-900 bg-slate-100 border border-slate-300 py-0.5 rounded-t-lg">
  ${escapeHtml(sectionTitle)}
  </div>
- <table class="w-full border-collapse text-[11px] border border-t-0 border-slate-300">
+ <table class="w-full border-collapse text-[10.5px] border border-t-0 border-slate-300">
  <thead>
  <tr class="bg-slate-50 text-slate-700 border-b border-slate-300">
- <th class="py-1 px-2.5 text-left font-bold w-1/2 border-r border-slate-200">Nombre</th>
- <th class="py-1 px-2.5 text-center font-bold w-1/2">Fecha</th>
+ <th class="py-0.5 px-2 text-left font-bold w-1/2 border-r border-slate-200">Nombre</th>
+ <th class="py-0.5 px-2 text-center font-bold w-1/2">Fecha</th>
  </tr>
  </thead>
  <tbody class="divide-y divide-slate-200">
  ${items.length ? items.map(it => `
  <tr>
- <td class="py-1 px-2.5 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(it.name)}</td>
- <td class="py-1 px-2.5 text-center font-medium text-slate-800">${escapeHtml(it.dateRange)}</td>
+ <td class="py-0.5 px-2 font-semibold text-slate-900 border-r border-slate-200">${escapeHtml(it.name)}</td>
+ <td class="py-0.5 px-2 text-center font-medium text-slate-800">${escapeHtml(it.dateRange)}</td>
  </tr>
  `).join("") : `
  <tr>
- <td colspan="2" class="py-1.5 px-2.5 text-center text-slate-400 italic">${escapeHtml(emptyText)}</td>
+ <td colspan="2" class="py-1 px-2 text-center text-slate-400 italic">${escapeHtml(emptyText)}</td>
  </tr>
  `}
  </tbody>
@@ -3789,9 +3790,9 @@
  `;
 
  html = `
- <div class="signature-sheet-onepage max-w-[780px] mx-auto space-y-2 text-slate-900">
- <div class="text-center border-b-2 border-slate-900 pb-1.5">
- <h4 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-900">
+ <div class="signature-sheet-onepage max-w-[780px] mx-auto space-y-1.5 text-slate-900">
+ <div class="text-center border-b-2 border-slate-900 pb-1">
+ <h4 class="text-sm font-extrabold uppercase tracking-wide text-slate-900">
  Cuadrante Anual de Vacaciones de Verano y Festivos — ${year}
  </h4>
  <div class="text-[10px] font-semibold text-slate-600 mt-0.5">
@@ -3799,13 +3800,13 @@
  </div>
  </div>
 
- <div class="space-y-2">
+ <div class="space-y-1.5">
  ${renderSimpleNameDateTable("Vacaciones de Verano", vacRows, "Sin fechas de vacaciones rellenas")}
  ${renderSimpleNameDateTable("Festivos", holRows, "Sin fechas de festivos rellenas")}
  </div>
 
- <div class="sign-clause-box bg-slate-50 border border-slate-300 rounded-xl p-2 text-[10px] leading-tight text-slate-900 font-semibold space-y-1">
- <p class="text-center font-extrabold uppercase tracking-wide text-[10px] text-slate-800">
+ <div class="sign-clause-box bg-amber-50/50 border-2 border-slate-400 rounded-xl p-3 text-[11px] leading-snug text-slate-900 font-semibold space-y-1.5">
+ <p class="text-center font-extrabold uppercase tracking-wider text-xs text-slate-900 border-b border-slate-300 pb-1">
  Normativa de Conformidad y Cambios
  </p>
  <p>
@@ -3818,7 +3819,7 @@
 
  <div class="sign-boxes-grid grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-0.5">
  ${["Vº Bº A&B", "Vº Bº RRHH", "Vº Bº DIRECCIÓN", "Vº Bº COMITE"].map(sigTitle => `
- <div class="sign-box-item border-2 border-slate-400 rounded-xl p-2 flex flex-col justify-between min-h-[112px] h-[112px] bg-white">
+ <div class="sign-box-item border-2 border-slate-400 rounded-xl p-2 flex flex-col justify-between min-h-[104px] h-[104px] bg-white">
  <div class="text-center text-[11px] font-extrabold uppercase tracking-wide text-slate-900 border-b border-slate-200 pb-1">
  ${escapeHtml(sigTitle)}
  </div>

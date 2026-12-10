@@ -1627,7 +1627,7 @@
  "use strict";
 
  const STORAGE_KEY = "gestor_turnos_2027_unificado_v1";
- const BUILD_VERSION = "v2027.8-v25.0.2";
+ const BUILD_VERSION = "v2027.8-v25.0.3";
  const MONTH_NAMES = [
  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -2581,8 +2581,30 @@
  }
 
  function isWorkerEligibleForFtOnDate(w, dateStr) {
- if (!w || !w.flexible) return false;
+ if (!w || !w.flexible || w.baseShift === "FT") return false;
  return isWorkerAvailableForDutyOnDate(w, dateStr);
+ }
+
+ function isFixedFtWorkerWorkingOnDate(w, dateStr) {
+ if (!w || w.baseShift !== "FT") return false;
+ if (w.finalExitDate && dateStr > w.finalExitDate) return false;
+ if (!isDateActiveInWorkerSchedule(w, dateStr)) return false;
+ if (isDateInRange(dateStr, w.vacStart, w.vacEnd)) return false;
+ if (isDateInRange(dateStr, w.festStart, w.festEnd)) return false;
+ const ov = findOverride(w.id, dateStr);
+ if (ov) {
+ if (ov.shift === "FT") return true;
+ if (!isWorkingShift(ov.shift)) return false;
+ }
+ const dow = getWeekdayUTC(dateStr);
+ const fixedRestDays = getFixedRestWeekdays(w.regime);
+ if (fixedRestDays && fixedRestDays.length > 0 && fixedRestDays.includes(dow)) {
+ return false;
+ }
+ if (!fixedRestDays && isRotativeRegime(w.regime)) {
+ if (isPureCycleRestDay(w, dateStr)) return false;
+ }
+ return true;
  }
 
  function getWeekContext(dateStr) {
@@ -2611,7 +2633,7 @@
  return result;
  }
 
- const flexiblePool = (state.workers || []).filter(w => w.flexible);
+ const flexiblePool = (state.workers || []).filter(w => w.flexible && w.baseShift !== "FT");
  if (!flexiblePool.length) {
  _weeklyFtCache.set(cacheKey, result);
  return result;
@@ -2623,15 +2645,33 @@
  orderedPool.push(flexiblePool[(weekIdx + i) % flexiblePool.length]);
  }
 
- const fullWeekPerson = orderedPool.find(w =>
- weekDays.every(wd => !isFtSeasonActiveOnDate(wd) || isWorkerEligibleForFtOnDate(w, wd))
+ // Determinar qué días de la semana necesitan cobertura flexible de FT
+ // (solo cuando no hay titular fijo de FT trabajando ni override manual de FT)
+ const daysNeedingFtCover = weekDays.filter(wd => {
+ if (!isFtSeasonActiveOnDate(wd)) return false;
+ const hasManualFt = (state.workers || []).some(w => {
+ const ov = findOverride(w.id, wd);
+ return ov && ov.shift === "FT";
+ });
+ if (hasManualFt) return false;
+ const hasFixedFtWorking = (state.workers || []).some(w => isFixedFtWorkerWorkingOnDate(w, wd));
+ return !hasFixedFtWorking;
+ });
+
+ if (!daysNeedingFtCover.length) {
+ _weeklyFtCache.set(cacheKey, result);
+ return result;
+ }
+
+ const fullCoverPerson = orderedPool.find(w =>
+ daysNeedingFtCover.every(wd => isWorkerEligibleForFtOnDate(w, wd))
  );
 
  let fallbackPerson = null;
- if (!fullWeekPerson) {
+ if (!fullCoverPerson) {
  let bestCount = -1;
  for (const w of orderedPool) {
- const c = weekDays.filter(wd => isFtSeasonActiveOnDate(wd) && isWorkerEligibleForFtOnDate(w, wd)).length;
+ const c = daysNeedingFtCover.filter(wd => isWorkerEligibleForFtOnDate(w, wd)).length;
  if (c > bestCount) {
  bestCount = c;
  fallbackPerson = w;
@@ -2639,19 +2679,31 @@
  }
  }
 
- const chosenPerson = fullWeekPerson || fallbackPerson;
+ const chosenPerson = fullCoverPerson || fallbackPerson;
 
- for (const wd of weekDays) {
- if (!isFtSeasonActiveOnDate(wd)) continue;
- const alreadyFt = (state.workers || []).find(w => {
- const ov = findOverride(w.id, wd);
- return ov && ov.shift === "FT";
- });
- const dayFtPerson = alreadyFt || (chosenPerson && isWorkerEligibleForFtOnDate(chosenPerson, wd) ? chosenPerson : null);
- if (dayFtPerson) {
+ for (const wd of daysNeedingFtCover) {
+ const dayFtPerson = (chosenPerson && isWorkerEligibleForFtOnDate(chosenPerson, wd))
+ ? chosenPerson
+ : orderedPool.find(w => isWorkerEligibleForFtOnDate(w, wd));
+
+ if (!dayFtPerson) continue;
  result.ftByDay.set(wd, dayFtPerson.id);
+
+ // Si el flexible asignado a FT es de rotación semanal LB3/LB4, cubrir su hueco en Lobby Bar
+ // cuando haya riesgo de caer por debajo del objetivo del Lobby Bar
  if (isWeeklyLbRotWorker(dayFtPerson)) {
  const neededLbShift = getWeeklyLbShiftForWorker(dayFtPerson, wd);
+ const lbObj = Number(state.config?.objLobbyBar) || 2;
+ const activeLbWorkers = (state.workers || []).filter(w => {
+ if (w.id === dayFtPerson.id) return false;
+ if (!isWorkerAvailableForDutyOnDate(w, wd)) return false;
+ const bs = w.baseShift || "M";
+ if (bs === "LB3" || bs === "LB4") return true;
+ if (isWeeklyLbRotWorker(w)) return true;
+ return false;
+ });
+
+ if (activeLbWorkers.length < lbObj) {
  const reliefCandidate =
  flexiblePool.find(w =>
  w.id !== dayFtPerson.id &&

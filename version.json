@@ -1,5 +1,5 @@
 {
-  "version": "v2027.8-v25.0.2",
+  "version": "v2027.8-v25.0.3",
   "downloadUrl": "./index.html",
-  "notes": "Documento de firma equilibrado a lo largo de una sola hoja A4 vertical con recuadro de Normativa ampliado."
+  "notes": "Corregida la rotación de 9º Flexible para cubrir solo descansos/ausencias del titular FT sin duplicar FT y respetando la cobertura/rotación LB3 y LB4."
 }

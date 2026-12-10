@@ -1,5 +1,5 @@
 {
-  "version": "v2027.8-v25.0.3",
+  "version": "v2027.8-v25.0.5",
   "downloadUrl": "./index.html",
-  "notes": "Corregida la rotación de 9º Flexible para cubrir solo descansos/ausencias del titular FT sin duplicar FT y respetando la cobertura/rotación LB3 y LB4."
+  "notes": "Garantiza al menos 2 efectivos en Lobby Bar al cubrir descansos de FT y reparte los relevos de forma equitativa entre flexibles."
 }

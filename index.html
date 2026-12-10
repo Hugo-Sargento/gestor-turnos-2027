@@ -1627,7 +1627,7 @@
  "use strict";
 
  const STORAGE_KEY = "gestor_turnos_2027_unificado_v1";
- const BUILD_VERSION = "v2027.8-v25.0.3";
+ const BUILD_VERSION = "v2027.8-v25.0.5";
  const MONTH_NAMES = [
  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -2620,6 +2620,45 @@
  return { mondayIso, weekDays };
  }
 
+ function countPastFlexibleDays(workerId, beforeDateStr, flexiblePool, mode) {
+ if (!beforeDateStr) return 0;
+ const year = Number(beforeDateStr.slice(0, 4)) || state.activeYear || 2027;
+ const seasonStart = `${year}-01-01`;
+ if (beforeDateStr <= seasonStart) return 0;
+ let count = 0;
+ let cursor = seasonStart;
+ let safety = 0;
+ while (cursor < beforeDateStr && safety < 400) {
+ safety++;
+ if (isFtSeasonActiveOnDate(cursor)) {
+ const hasManualFt = (state.workers || []).some(w => {
+ const ov = findOverride(w.id, cursor);
+ return ov && ov.shift === "FT";
+ });
+ const hasFixedFt = (state.workers || []).some(w => isFixedFtWorkerWorkingOnDate(w, cursor));
+ if (!hasManualFt && !hasFixedFt) {
+ const dayEligible = flexiblePool.filter(w => isWorkerEligibleForFtOnDate(w, cursor));
+ if (dayEligible.length > 0) {
+ const wIdx = Math.abs(getWeekIndexFromEpoch(cursor));
+ const dNum = Number(cursor.slice(8, 10)) || 1;
+ const picked = dayEligible[(wIdx + dNum) % dayEligible.length];
+ if (mode === "FT" && picked && picked.id === workerId) {
+ count++;
+ } else if (mode === "LB_RELIEF" && picked && picked.id !== workerId && isWeeklyLbRotWorker(picked)) {
+ const nonLb = dayEligible.filter(x => x.id !== picked.id && !isWeeklyLbRotWorker(x));
+ if (nonLb.length > 0) {
+ const rel = nonLb[(wIdx + dNum) % nonLb.length];
+ if (rel && rel.id === workerId) count++;
+ }
+ }
+ }
+ }
+ }
+ cursor = addDaysISO(cursor, 1);
+ }
+ return count;
+ }
+
  function computeWeekFtAndReliefPlan(dateStr) {
  const { mondayIso, weekDays } = getWeekContext(dateStr);
  const cacheKey = `${mondayIso}|${dateStr}`;
@@ -2640,13 +2679,6 @@
  }
 
  const weekIdx = Math.abs(getWeekIndexFromEpoch(dateStr));
- const orderedPool = [];
- for (let i = 0; i < flexiblePool.length; i++) {
- orderedPool.push(flexiblePool[(weekIdx + i) % flexiblePool.length]);
- }
-
- // Determinar qué días de la semana necesitan cobertura flexible de FT
- // (solo cuando no hay titular fijo de FT trabajando ni override manual de FT)
  const daysNeedingFtCover = weekDays.filter(wd => {
  if (!isFtSeasonActiveOnDate(wd)) return false;
  const hasManualFt = (state.workers || []).some(w => {
@@ -2663,61 +2695,78 @@
  return result;
  }
 
- const fullCoverPerson = orderedPool.find(w =>
- daysNeedingFtCover.every(wd => isWorkerEligibleForFtOnDate(w, wd))
- );
-
- let fallbackPerson = null;
- if (!fullCoverPerson) {
- let bestCount = -1;
- for (const w of orderedPool) {
- const c = daysNeedingFtCover.filter(wd => isWorkerEligibleForFtOnDate(w, wd)).length;
- if (c > bestCount) {
- bestCount = c;
- fallbackPerson = w;
- }
- }
- }
-
- const chosenPerson = fullCoverPerson || fallbackPerson;
-
- for (const wd of daysNeedingFtCover) {
- const dayFtPerson = (chosenPerson && isWorkerEligibleForFtOnDate(chosenPerson, wd))
- ? chosenPerson
- : orderedPool.find(w => isWorkerEligibleForFtOnDate(w, wd));
-
- if (!dayFtPerson) continue;
- result.ftByDay.set(wd, dayFtPerson.id);
-
- // Si el flexible asignado a FT es de rotación semanal LB3/LB4, cubrir su hueco en Lobby Bar
- // cuando haya riesgo de caer por debajo del objetivo del Lobby Bar
- if (isWeeklyLbRotWorker(dayFtPerson)) {
- const neededLbShift = getWeeklyLbShiftForWorker(dayFtPerson, wd);
- const lbObj = Number(state.config?.objLobbyBar) || 2;
- const activeLbWorkers = (state.workers || []).filter(w => {
- if (w.id === dayFtPerson.id) return false;
- if (!isWorkerAvailableForDutyOnDate(w, wd)) return false;
- const bs = w.baseShift || "M";
- if (bs === "LB3" || bs === "LB4") return true;
- if (isWeeklyLbRotWorker(w)) return true;
- return false;
+ const fairFtLoadMap = new Map();
+ const fairLbReliefLoadMap = new Map();
+ flexiblePool.forEach((w, idx) => {
+ fairFtLoadMap.set(w.id, countPastFlexibleDays(w.id, mondayIso, flexiblePool, "FT") + (idx * 0.01));
+ fairLbReliefLoadMap.set(w.id, countPastFlexibleDays(w.id, mondayIso, flexiblePool, "LB_RELIEF") + (idx * 0.01));
  });
 
- if (activeLbWorkers.length < lbObj) {
- const reliefCandidate =
- flexiblePool.find(w =>
+ const lbObj = Math.max(2, Number(state.config?.objLobbyBar) || 2);
+
+ for (const wd of daysNeedingFtCover) {
+ const candidates = flexiblePool.filter(w => isWorkerEligibleForFtOnDate(w, wd));
+ if (!candidates.length) continue;
+
+ candidates.sort((a, b) => {
+ const loadA = fairFtLoadMap.get(a.id) ?? 0;
+ const loadB = fairFtLoadMap.get(b.id) ?? 0;
+ if (Math.abs(loadA - loadB) >= 0.05) return loadA - loadB;
+
+ const aIsLb = isWeeklyLbRotWorker(a) || a.baseShift === "LB3" || a.baseShift === "LB4";
+ const bIsLb = isWeeklyLbRotWorker(b) || b.baseShift === "LB3" || b.baseShift === "LB4";
+ if (aIsLb !== bIsLb) return aIsLb ? 1 : -1;
+
+ const idxA = flexiblePool.findIndex(x => x.id === a.id);
+ const idxB = flexiblePool.findIndex(x => x.id === b.id);
+ return ((idxA + weekIdx) % flexiblePool.length) - ((idxB + weekIdx) % flexiblePool.length);
+ });
+
+ const dayFtPerson = candidates[0];
+ result.ftByDay.set(wd, dayFtPerson.id);
+ fairFtLoadMap.set(dayFtPerson.id, (fairFtLoadMap.get(dayFtPerson.id) ?? 0) + 1);
+
+ const dayFtIsLb = isWeeklyLbRotWorker(dayFtPerson) || dayFtPerson.baseShift === "LB3" || dayFtPerson.baseShift === "LB4";
+ const neededLbShift = isWeeklyLbRotWorker(dayFtPerson)
+ ? getWeeklyLbShiftForWorker(dayFtPerson, wd)
+ : (dayFtPerson.baseShift === "LB3" || dayFtPerson.baseShift === "LB4" ? dayFtPerson.baseShift : null);
+
+ const alreadyAssignedReliefIds = new Set(Array.from(result.reliefByDay.values()).map(r => r.workerId));
+ const currentActiveLb = (state.workers || []).filter(w => {
+ if (w.id === dayFtPerson.id) return false;
+ if (alreadyAssignedReliefIds.has(w.id)) return true;
+ if (!isWorkerAvailableForDutyOnDate(w, wd)) return false;
+ const bs = w.baseShift || "M";
+ return bs === "LB3" || bs === "LB4" || isWeeklyLbRotWorker(w);
+ });
+
+ const missingLbSlots = Math.max(0, lbObj - currentActiveLb.length);
+ if (missingLbSlots > 0 || (dayFtIsLb && neededLbShift)) {
+ const slotsToFill = Math.max(missingLbSlots, dayFtIsLb ? 1 : 0);
+ const reliefPool = flexiblePool
+ .filter(w =>
  w.id !== dayFtPerson.id &&
+ !alreadyAssignedReliefIds.has(w.id) &&
  !isWeeklyLbRotWorker(w) &&
- weekDays.every(d2 => !isFtSeasonActiveOnDate(d2) || isWorkerAvailableForDutyOnDate(w, d2))
- ) ||
- flexiblePool.find(w =>
- w.id !== dayFtPerson.id &&
- !isWeeklyLbRotWorker(w) &&
+ w.baseShift !== "LB3" &&
+ w.baseShift !== "LB4" &&
  isWorkerAvailableForDutyOnDate(w, wd)
- );
- if (reliefCandidate) {
- result.reliefByDay.set(wd, { workerId: reliefCandidate.id, shift: neededLbShift });
- }
+ )
+ .sort((a, b) => {
+ const lA = fairLbReliefLoadMap.get(a.id) ?? 0;
+ const lB = fairLbReliefLoadMap.get(b.id) ?? 0;
+ if (Math.abs(lA - lB) >= 0.05) return lA - lB;
+ const idxA = flexiblePool.findIndex(x => x.id === a.id);
+ const idxB = flexiblePool.findIndex(x => x.id === b.id);
+ return ((idxA + weekIdx) % flexiblePool.length) - ((idxB + weekIdx) % flexiblePool.length);
+ });
+
+ for (let s = 0; s < slotsToFill && s < reliefPool.length; s++) {
+ const rel = reliefPool[s];
+ const shiftToAssign = neededLbShift || (s % 2 === 0 ? "LB3" : "LB4");
+ result.reliefByDay.set(wd, { workerId: rel.id, shift: shiftToAssign });
+ alreadyAssignedReliefIds.add(rel.id);
+ fairLbReliefLoadMap.set(rel.id, (fairLbReliefLoadMap.get(rel.id) ?? 0) + 1);
  }
  }
  }

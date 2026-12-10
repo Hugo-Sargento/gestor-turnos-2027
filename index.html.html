@@ -7076,7 +7076,62 @@
  }
 
  renderAll();
+ checkForAppUpdate(true); 
  })();
  </script>
+ const REMOTE_VERSION_URL = "./version.json";
+
+function normalizeVersionTag(v) {
+  return String(v || "").trim().toLowerCase();
+}
+
+async function checkForAppUpdate(silentIfSame = true) {
+  try {
+    const sep = REMOTE_VERSION_URL.includes("?") ? "&" : "?";
+    const res = await fetch(`${REMOTE_VERSION_URL}${sep}t=${Date.now()}`, {
+      cache: "no-store"
+    });
+    if (!res.ok) return;
+    const info = await res.json();
+    const remoteVer = String(info.version || "").trim();
+    const downloadUrl = String(info.downloadUrl || REMOTE_VERSION_URL).trim();
+    const notes = String(info.notes || "").trim();
+
+    if (!remoteVer) return;
+    if (normalizeVersionTag(remoteVer) !== normalizeVersionTag(BUILD_VERSION)) {
+      showUpdateAvailableBanner(remoteVer, downloadUrl, notes);
+    } else if (!silentIfSame && typeof showToast === "function") {
+      showToast(`Estás en la última versión (${BUILD_VERSION}).`);
+    }
+  } catch (err) {
+    // Si se abre en local (file://) o sin conexión, se ignora sin romper la app
+    if (!silentIfSame && typeof showToast === "function") {
+      showToast("No se pudo comprobar la versión remota.");
+    }
+  }
+}
+
+function showUpdateAvailableBanner(remoteVer, downloadUrl, notes) {
+  if (document.getElementById("appUpdateBanner")) return;
+  const bar = document.createElement("div");
+  bar.id = "appUpdateBanner";
+  bar.className = "fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-2xl w-[94%] bg-slate-900 text-white border border-sky-400 rounded-2xl shadow-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print";
+  bar.innerHTML = `
+    <div class="text-xs sm:text-sm">
+      <div class="font-extrabold text-sky-300">Nueva versión disponible: ${escapeHtml(remoteVer)}</div>
+      <div class="text-slate-200 text-xs">Tu versión actual es <strong>${escapeHtml(BUILD_VERSION)}</strong>${notes ? ` — ${escapeHtml(notes)}` : ""}. Tus datos en Drive y navegador se conservan.</div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="${escapeAttr(downloadUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-slate-950 transition">
+        Descargar / Abrir nueva versión
+      </a>
+      <button type="button" id="dismissUpdateBannerBtn" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+        Después
+      </button>
+    </div>
+  `;
+  document.body.appendChild(bar);
+  document.getElementById("dismissUpdateBannerBtn")?.addEventListener("click", () => bar.remove());
+}
 </body>
 </html>

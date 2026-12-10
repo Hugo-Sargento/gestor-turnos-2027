@@ -1,1 +1,5 @@
-
+{
+  "version": "v2027.8-v25.0.0-v5",
+  "downloadUrl": "https://<tu-usuario>.github.io/gestor-turnos-2027/index.html",
+  "notes": "Versión base publicada con informe de firma en A4 vertical y sincronización Drive."
+}

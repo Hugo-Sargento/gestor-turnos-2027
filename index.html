@@ -1627,7 +1627,7 @@
  "use strict";
 
  const STORAGE_KEY = "gestor_turnos_2027_unificado_v1";
- const BUILD_VERSION = "v2027.8-v25.0.5";
+ const BUILD_VERSION = "v2027.8-v25.0.6";
  const MONTH_NAMES = [
  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -2620,48 +2620,49 @@
  return { mondayIso, weekDays };
  }
 
- function countPastFlexibleDays(workerId, beforeDateStr, flexiblePool, mode) {
- if (!beforeDateStr) return 0;
+ // Cálculo rápido de carga acumulada previa por trabajador flexible en la temporada
+ function buildPastLoadsMap(beforeDateStr, flexiblePool) {
+ const loads = new Map();
+ flexiblePool.forEach((w, idx) => loads.set(w.id, idx * 0.01));
+ if (!beforeDateStr || !flexiblePool.length) return loads;
+
  const year = Number(beforeDateStr.slice(0, 4)) || state.activeYear || 2027;
- const seasonStart = `${year}-01-01`;
- if (beforeDateStr <= seasonStart) return 0;
- let count = 0;
- let cursor = seasonStart;
- let safety = 0;
- while (cursor < beforeDateStr && safety < 400) {
- safety++;
+ const startM = Number(state.config?.ftStartMonth) || 3;
+ const startIso = `${year}-${String(startM).padStart(2, "0")}-01`;
+ if (beforeDateStr <= startIso) return loads;
+
+ const fixedFtWorkers = (state.workers || []).filter(w => w.baseShift === "FT");
+ const lbWorkersCount = flexiblePool.length;
+ let cursor = startIso;
+ let steps = 0;
+ while (cursor < beforeDateStr && steps < 366) {
+ steps++;
  if (isFtSeasonActiveOnDate(cursor)) {
  const hasManualFt = (state.workers || []).some(w => {
  const ov = findOverride(w.id, cursor);
  return ov && ov.shift === "FT";
  });
- const hasFixedFt = (state.workers || []).some(w => isFixedFtWorkerWorkingOnDate(w, cursor));
+ const hasFixedFt = fixedFtWorkers.some(w => isFixedFtWorkerWorkingOnDate(w, cursor));
  if (!hasManualFt && !hasFixedFt) {
  const dayEligible = flexiblePool.filter(w => isWorkerEligibleForFtOnDate(w, cursor));
  if (dayEligible.length > 0) {
  const wIdx = Math.abs(getWeekIndexFromEpoch(cursor));
  const dNum = Number(cursor.slice(8, 10)) || 1;
  const picked = dayEligible[(wIdx + dNum) % dayEligible.length];
- if (mode === "FT" && picked && picked.id === workerId) {
- count++;
- } else if (mode === "LB_RELIEF" && picked && picked.id !== workerId && isWeeklyLbRotWorker(picked)) {
- const nonLb = dayEligible.filter(x => x.id !== picked.id && !isWeeklyLbRotWorker(x));
- if (nonLb.length > 0) {
- const rel = nonLb[(wIdx + dNum) % nonLb.length];
- if (rel && rel.id === workerId) count++;
- }
+ if (picked) {
+ loads.set(picked.id, (loads.get(picked.id) ?? 0) + 1);
  }
  }
  }
  }
  cursor = addDaysISO(cursor, 1);
  }
- return count;
+ return loads;
  }
 
  function computeWeekFtAndReliefPlan(dateStr) {
  const { mondayIso, weekDays } = getWeekContext(dateStr);
- const cacheKey = `${mondayIso}|${dateStr}`;
+ const cacheKey = `wk|${mondayIso}`;
  if (_weeklyFtCache.has(cacheKey)) {
  return _weeklyFtCache.get(cacheKey);
  }
@@ -2695,12 +2696,9 @@
  return result;
  }
 
- const fairFtLoadMap = new Map();
+ const fairFtLoadMap = buildPastLoadsMap(mondayIso, flexiblePool);
  const fairLbReliefLoadMap = new Map();
- flexiblePool.forEach((w, idx) => {
- fairFtLoadMap.set(w.id, countPastFlexibleDays(w.id, mondayIso, flexiblePool, "FT") + (idx * 0.01));
- fairLbReliefLoadMap.set(w.id, countPastFlexibleDays(w.id, mondayIso, flexiblePool, "LB_RELIEF") + (idx * 0.01));
- });
+ flexiblePool.forEach((w, idx) => fairLbReliefLoadMap.set(w.id, idx * 0.01));
 
  const lbObj = Math.max(2, Number(state.config?.objLobbyBar) || 2);
 

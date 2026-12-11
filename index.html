@@ -125,11 +125,11 @@
 
  body.printing-monthly-pdf #quadrantTable th.sum-col,
  body.printing-monthly-pdf #quadrantTable td.sum-col {
- width: 24px !important;
- min-width: 24px !important;
- max-width: 24px !important;
+ width: 21px !important;
+ min-width: 21px !important;
+ max-width: 21px !important;
  padding: 2px 1px !important;
- font-size: 7.5pt !important;
+ font-size: 7pt !important;
  }
 
  body.printing-monthly-pdf #quadrantTable td.day-col button {
@@ -1627,7 +1627,7 @@
  "use strict";
 
  const STORAGE_KEY = "gestor_turnos_2027_unificado_v1";
- const BUILD_VERSION = "v2027.8-v25.0.6";
+ const BUILD_VERSION = "v2027.8-v25.0.7";
  const MONTH_NAMES = [
  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -3428,8 +3428,8 @@
  }
  const printableWidthPx = paperSize === "LETTER" ? 1015 : 1070;
  const workerColPx = 124;
- const summaryColsPx = 6 * 24;
- const minDayCellPx = 27;
+ const summaryColsPx = 9 * 21;
+ const minDayCellPx = 25;
  const estimatedTablePx = workerColPx + summaryColsPx + (Math.max(1, dayCount) * minDayCellPx);
  if (estimatedTablePx <= printableWidthPx) {
  return 1;
@@ -3459,7 +3459,7 @@
  const monthLabel = `${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
  const descEl = document.getElementById("pdfModalMonthDesc");
  if (descEl) {
- descEl.textContent = `${monthLabel} (${days.length} días: 01 al ${String(days.length).padStart(2, "0")}) + columnas resumen (Trab, TP, D, V, F, B).`;
+ descEl.textContent = `${monthLabel} (${days.length} días: 01 al ${String(days.length).padStart(2, "0")}) + columnas resumen (Trab, FT, LB3, LB4, TP, D, V, F, B).`;
  }
 
  const scaleTextEl = document.getElementById("pdfComputedScaleText");
@@ -3529,7 +3529,7 @@
  titleEl.textContent = `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
  }
  if (subEl) {
- subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${state.workers.length} trabajadores • Recuento mensual: Trab, TP, D, V, F, B`;
+ subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${state.workers.length} trabajadores • Recuento mensual: Trab, FT, LB3, LB4, TP, D, V, F, B`;
  }
  if (metaEl) {
  metaEl.textContent = `${selectedPaper === "LETTER" ? "Carta Horizontal" : "A4 Horizontal"} • Escala ${Math.round(zoomFactor * 100)}%`;
@@ -4243,7 +4243,7 @@
  const containerWidth = Math.max(320, wrapper.clientWidth || (document.querySelector("main")?.clientWidth || 1280) - 34);
  const workerColW = isAutoFitMonth ? Math.max(118, Math.min(150, Math.round(containerWidth * 0.11))) : Math.round(165 * manualScale);
  const sumColW = isAutoFitMonth ? Math.max(26, Math.min(34, Math.round(containerWidth * 0.023))) : Math.round(36 * manualScale);
- const availableDaysW = Math.max(180, containerWidth - workerColW - (6 * sumColW) - 4);
+ const availableDaysW = Math.max(180, containerWidth - workerColW - (9 * sumColW) - 4);
  const autoDayColW = isAutoFitMonth ? Math.max(21, Math.floor(availableDaysW / Math.max(1, dates.length))) : null;
  const dayColW = isAutoFitMonth
  ? autoDayColW
@@ -4317,6 +4317,9 @@
 
  const summaryHeaders = [
  { key: "Trab", title: "Días trabajados en el período", bg: "bg-emerald-50 text-emerald-950 border-l-2 border-slate-300" },
+ { key: "FT", title: "Turnos Food Truck (FT) en el período", bg: "bg-violet-50 text-violet-950" },
+ { key: "LB3", title: "Turnos Lobby Bar 3 (LB3) en el período", bg: "bg-sky-50 text-sky-900" },
+ { key: "LB4", title: "Turnos Lobby Bar 4 (LB4) en el período", bg: "bg-sky-100 text-sky-950" },
  { key: "TP", title: "Turnos partidos (TP)", bg: "bg-orange-50 text-orange-950" },
  { key: "D", title: "Descansos (D)", bg: "bg-amber-50 text-amber-950" },
  { key: "V", title: "Vacaciones (V)", bg: "bg-yellow-100 text-yellow-950" },
@@ -4341,7 +4344,7 @@
  const tbody = document.createElement("tbody");
  tbody.className = "divide-y divide-slate-200";
 
- const monthTotals = { workedTotal: 0, TP: 0, D: 0, V: 0, F: 0, B: 0 };
+ const monthTotals = { workedTotal: 0, FT: 0, LB3: 0, LB4: 0, TP: 0, D: 0, V: 0, F: 0, B: 0 };
 
  state.workers.forEach(worker => {
  const tr = document.createElement("tr");
@@ -4417,6 +4420,9 @@
 
  const counts = computeWorkerShiftBreakdown(worker, dates);
  monthTotals.workedTotal += counts.workedTotal;
+ monthTotals.FT += counts.FT;
+ monthTotals.LB3 += counts.LB3;
+ monthTotals.LB4 += counts.LB4;
  monthTotals.TP += counts.TP;
  monthTotals.D += counts.D;
  monthTotals.V += counts.V;
@@ -4425,8 +4431,11 @@
 
  const summaryCells = [
  { val: counts.workedTotal, cls: "bg-emerald-50/60 text-emerald-900 font-extrabold border-l-2 border-slate-300", title: `${worker.alias}: ${counts.workedTotal} días trabajados` },
+ { val: counts.FT, cls: counts.FT > 0 ? "bg-violet-50 text-violet-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.FT} turnos FT` },
+ { val: counts.LB3, cls: counts.LB3 > 0 ? "bg-sky-50 text-sky-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.LB3} turnos LB3` },
+ { val: counts.LB4, cls: counts.LB4 > 0 ? "bg-sky-100 text-sky-950 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.LB4} turnos LB4` },
  { val: counts.TP, cls: counts.TP > 0 ? "bg-orange-50 text-orange-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.TP} turnos partidos (TP)` },
- { val: counts.D, cls: "bg-amber-50/50 text-amber-900 font-semibold", title: `${worker.alias}: ${counts.D} descansos (D)` },
+ { val: counts.D, cls: counts.D > 0 ? "bg-amber-50/50 text-amber-900 font-semibold" : "text-slate-400", title: `${worker.alias}: ${counts.D} descansos (D)` },
  { val: counts.V, cls: counts.V > 0 ? "bg-yellow-100 text-yellow-950 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.V} vacaciones (V)` },
  { val: counts.F, cls: counts.F > 0 ? "bg-rose-50 text-rose-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.F} festivos (F)` },
  { val: counts.B, cls: counts.B > 0 ? "bg-purple-50 text-purple-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.B} bajas médicas / ausencias (B)` }
@@ -4482,6 +4491,9 @@
 
  const totalSummaryCells = [
  { val: monthTotals.workedTotal, cls: "bg-emerald-100 text-emerald-950 font-extrabold border-l-2 border-slate-300" },
+ { val: monthTotals.FT, cls: "bg-violet-100 text-violet-950 font-bold" },
+ { val: monthTotals.LB3, cls: "bg-sky-100 text-sky-900 font-bold" },
+ { val: monthTotals.LB4, cls: "bg-sky-200/80 text-sky-950 font-bold" },
  { val: monthTotals.TP, cls: "bg-orange-100 text-orange-950 font-bold" },
  { val: monthTotals.D, cls: "bg-amber-100 text-amber-950 font-bold" },
  { val: monthTotals.V, cls: "bg-yellow-100 text-yellow-950 font-bold" },
@@ -5838,7 +5850,7 @@
  const dates = getDaysInMonth(state.activeYear, state.activeMonth);
  const workerColW = Math.max(118, Math.min(150, Math.round(containerWidth * 0.11)));
  const sumColW = Math.max(26, Math.min(34, Math.round(containerWidth * 0.023)));
- const availableDaysW = Math.max(180, containerWidth - workerColW - (6 * sumColW) - 4);
+ const availableDaysW = Math.max(180, containerWidth - workerColW - (9 * sumColW) - 4);
  const autoDayColW = Math.max(21, Math.floor(availableDaysW / Math.max(1, dates.length)));
  return Math.max(0.55, Math.min(1, Number((autoDayColW / 42).toFixed(2))));
  }

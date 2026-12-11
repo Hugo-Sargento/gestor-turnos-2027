@@ -1,13 +1,15 @@
-ame: Publicar Gestor de Turnos en GitHub Pages
+name: Automatizar versión y desplegar en GitHub Pages
 
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "version.json"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -16,19 +18,63 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  sync-version-and-deploy:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
-      - name: Descargar código del repositorio
+      - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Sincronizar version.json desde index.html
+        run: |
+          python3 - <<'EOF'
+          import json, re, os
+
+          with open("index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+
+          m = re.search(r'const\s+BUILD_VERSION\s*=\s*"([^"]+)"', html)
+          if not m:
+              raise SystemExit("No se encontró BUILD_VERSION en index.html")
+
+          ver = m.group(1).strip()
+          manifest = {
+              "version": ver,
+              "downloadUrl": "./index.html",
+              "notes": f"Actualización automática desplegada ({ver})."
+          }
+
+          new_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+          old_text = ""
+          if os.path.exists("version.json"):
+              with open("version.json", "r", encoding="utf-8") as f:
+                  old_text = f.read()
+
+          if new_text != old_text:
+              with open("version.json", "w", encoding="utf-8") as f:
+                  f.write(new_text)
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as envf:
+                  envf.write("VERSION_CHANGED=true\n")
+          else:
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as envf:
+                  envf.write("VERSION_CHANGED=false\n")
+          EOF
+
+      - name: Guardar version.json actualizado en el repositorio
+        if: env.VERSION_CHANGED == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "chore: sincronizar version.json [skip ci]"
+          git push
 
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Subir archivos estáticos
+      - name: Subir artefacto estático
         uses: actions/upload-pages-artifact@v3
         with:
           path: "."

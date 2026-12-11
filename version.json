@@ -1,5 +1,5 @@
 {
-  "version": "v2027.8-v25.0.6",
+  "version": "v2027.8-v25.0.7",
   "downloadUrl": "./index.html",
-  "notes": "Optimización de rendimiento en el cálculo semanal de FT y relevos de Lobby Bar para evitar bloqueos al hacer clic."
+  "notes": "Añadidos los recuentos de fin de mes para FT, LB3 y LB4 en el cuadrante mensual y en el PDF mensual."
 }

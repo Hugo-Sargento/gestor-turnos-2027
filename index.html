@@ -1890,6 +1890,12 @@
  };
  }
 
+ function userSeesAllDepartments(user) {
+ if (!user) return true;
+ if (user.role === "DIRECTOR") return true;
+ return Array.isArray(user.departmentIds) && user.departmentIds.includes("ALL");
+ }
+
  function canUserViewGrossSalary(currentUser) {
  if (!currentUser) return true;
  if (currentUser.role === "DIRECTOR") return true;
@@ -2124,7 +2130,7 @@
  const badge = document.getElementById("ctxScopeSummaryBadge");
  if (!deptSel || !posSel) return;
 
- const isDirector = !state.currentUser || state.currentUser.role === "DIRECTOR";
+ const isDirector = userSeesAllDepartments(state.currentUser);
  const effectiveDept = getEffectiveDepartmentFilter();
 
  deptSel.innerHTML = "";
@@ -2173,6 +2179,21 @@
  if (salCheck) {
  salCheck.checked = canSeeSalary;
  salCheck.disabled = !isDirector;
+ }
+
+ if (sbCtx) {
+ const roleWrap = roleSel ? roleSel.parentElement : null;
+ const salLabel = salCheck ? salCheck.closest("label") : null;
+ if (roleWrap) roleWrap.classList.add("hidden");
+ if (salLabel) salLabel.classList.add("hidden");
+ let rb = document.getElementById("ctxRoleBadge");
+ if (!rb && roleWrap && roleWrap.parentElement) {
+ rb = document.createElement("span");
+ rb.id = "ctxRoleBadge";
+ rb.className = "px-2.5 py-1 rounded-full font-bold bg-slate-100 text-slate-800 border border-slate-300";
+ roleWrap.parentElement.insertBefore(rb, roleWrap);
+ }
+ if (rb) rb.textContent = "Rol: " + sbRoleLabel();
  }
 
  if (badge) {
@@ -2541,6 +2562,8 @@ const _weeklyFtCache = new Map();
  _weeklyFtCache.clear();
  }
 
+ // Contexto de la sesión: empresa, centro y rol del usuario (se lee de la base al iniciar sesión)
+ let sbCtx = null;
  let state = loadState();
 
  function normalizePreRetirePlan(rawPlan) {
@@ -7896,6 +7919,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  function renderAll() {
+ sbEnforceRole();
  clearWeeklyAssignmentCache();
  renderContextFiltersBar();
  document.getElementById("yearSelect").value = String(state.activeYear);
@@ -8015,8 +8039,6 @@ renderVariablesSubmissionStatus(cycle);
  const SB_TABLE = "cuadrantes_estado";
  const SB_SCOPE_KEY = "gestur_sb_scope_v1";
  const SB_CENTRO_KEY = "gestur_sb_centro_v1";
- // Contexto de la sesión: empresa, centro y rol del usuario (se lee de la base al iniciar sesión)
- let sbCtx = null;
 
  const sb = (window.supabase && typeof window.supabase.createClient === "function")
  ? window.supabase.createClient(SB_URL, SB_KEY)
@@ -8126,6 +8148,85 @@ renderVariablesSubmissionStatus(cycle);
  .maybeSingle();
  if (error) throw error;
  return data;
+ }
+
+ const SB_ROLE_LABELS = {
+ admin_empresa: "Administrador de empresa",
+ encargado_centro: "Encargado de centro",
+ lectura: "Solo lectura"
+ };
+
+ function sbRoleLabel() {
+ if (!sbCtx) return "";
+ if (sbCtx.rol === "encargado_centro" && state.currentUser && state.currentUser.role === "DEPARTMENT_HEAD") return "Jefe de departamento";
+ return SB_ROLE_LABELS[sbCtx.rol] || sbCtx.rol;
+ }
+
+ // Convierte el rol real de la base en el usuario de sesión que entiende la interfaz
+ function sbBuildSessionUser() {
+ const px = sbCtx.permisosExtra || {};
+ const name = sbCtx.nombreVisible || (sbCtx.user && sbCtx.user.email) || "Usuario";
+ const allOn = { manageEmployees: true, manageDeptStructureAndShifts: true, manageSchedulesAndVacations: true, manageVariablesAndSubmitReport: true, canViewAnnualGrossSalary: true, canLockLiquidationPeriod: true };
+ if (sbCtx.rol === "admin_empresa") {
+ return { id: sbCtx.userId, name, role: "DIRECTOR", departmentIds: ["ALL"], permissions: allOn };
+ }
+ if (sbCtx.rol === "lectura") {
+ return { id: sbCtx.userId, name, role: "VIEWER", departmentIds: ["ALL"], permissions: { manageEmployees: false, manageDeptStructureAndShifts: false, manageSchedulesAndVacations: false, manageVariablesAndSubmitReport: false, canViewAnnualGrossSalary: false, canLockLiquidationPeriod: false } };
+ }
+ const deps = Array.isArray(px.departamentos) ? px.departamentos.filter((x) => x && x !== "ALL") : [];
+ return {
+ id: sbCtx.userId,
+ name,
+ role: deps.length ? "DEPARTMENT_HEAD" : "CENTER_MANAGER",
+ departmentIds: deps.length ? deps : ["ALL"],
+ permissions: {
+ manageEmployees: true,
+ manageDeptStructureAndShifts: false,
+ manageSchedulesAndVacations: true,
+ manageVariablesAndSubmitReport: true,
+ canViewAnnualGrossSalary: px.ver_sueldos === true,
+ canLockLiquidationPeriod: px.cerrar_nomina === true
+ }
+ };
+ }
+
+ // Se ejecuta en cada renderizado: el rol sale siempre de la base, no del estado guardado ni de una copia de seguridad importada
+ function sbEnforceRole() {
+ if (!sbCtx) return;
+ const u = sbBuildSessionUser();
+ state.currentUser = u;
+ if (u.role === "DEPARTMENT_HEAD" && u.departmentIds.indexOf(state.activeDepartmentId) === -1) {
+ state.activeDepartmentId = u.departmentIds[0];
+ state.activePosId = "ALL";
+ }
+ sbApplyReadOnlyUi();
+ }
+
+ let sbReadOnlyObserver = null;
+ const SB_RO_ALLOW = ".tab-btn, #prevMonthBtn, #nextMonthBtn, #monthSelectorBar *, #inspectDaySelect, #yearSelect, #viewMonthBtn, #viewYearBtn, #quadrantZoomControls *, #ctxDeptFilterSelect, #ctxPosFilterSelect, #sbStatusPill *, #sbLoginOverlay *, #sbCenterOverlay *, #toastClose, [data-ro-ok]";
+
+ function sbDisableForReadOnly() {
+ if (!sbCtx || !sbCtx.readOnly) return;
+ document.querySelectorAll("button, input, select, textarea").forEach((el) => {
+ if (el.disabled) return;
+ if (el.matches(SB_RO_ALLOW)) return;
+ el.disabled = true;
+ el.setAttribute("data-ro-disabled", "1");
+ el.title = "Solo lectura";
+ });
+ }
+
+ function sbApplyReadOnlyUi() {
+ if (!sbCtx || !sbCtx.readOnly) return;
+ sbDisableForReadOnly();
+ if (sbReadOnlyObserver || typeof MutationObserver === "undefined") return;
+ let scheduled = false;
+ sbReadOnlyObserver = new MutationObserver(() => {
+ if (scheduled) return;
+ scheduled = true;
+ requestAnimationFrame(() => { scheduled = false; sbDisableForReadOnly(); });
+ });
+ sbReadOnlyObserver.observe(document.body, { childList: true, subtree: true });
  }
 
  function sbBlankState() {
@@ -8244,6 +8345,8 @@ renderVariablesSubmissionStatus(cycle);
  maxCentros: emp.data.max_centros,
  configGlobal: emp.data.config_global_json || {},
  rol: access.rol,
+ readOnly: access.rol === "lectura",
+ nombreVisible: access.nombre_visible || "",
  permisosExtra: access.permisos_extra || {},
  puntoVentaId: centro.id,
  centroNombre: centro.nombre,
@@ -8271,10 +8374,14 @@ renderVariablesSubmissionStatus(cycle);
  needsPush = true;
  }
  try { localStorage.setItem(SB_SCOPE_KEY, scope); } catch (e) {}
- if (needsPush) await sbPush();
+ if (!sbCtx.readOnly) {
+ document.querySelectorAll("[data-ro-disabled]").forEach((el) => { el.disabled = false; el.removeAttribute("data-ro-disabled"); el.removeAttribute("title"); });
+ }
+ renderAll();
+ if (needsPush && !sbCtx.readOnly) await sbPush();
  const ov = document.getElementById("sbLoginOverlay");
  if (ov) ov.remove();
- sbSetStatus("Conectado • " + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
+ sbSetStatus((sbCtx.readOnly ? "Solo lectura • " : "Conectado • ") + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");
  if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
  } catch (err) {
@@ -8319,7 +8426,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  async function sbPush() {
- if (!sb || !sbReady || sbConflictOpen || !sbCtx) return;
+ if (!sb || !sbReady || sbConflictOpen || !sbCtx || sbCtx.readOnly) return;
  if (sbPushing) { sbPendingPush = true; return; }
  sbPushing = true;
  try {
@@ -8380,6 +8487,10 @@ renderVariablesSubmissionStatus(cycle);
 
  const _saveStateBeforeSupabase = saveState;
  saveState = function () {
+ if (sbCtx && sbCtx.readOnly) {
+ clearWeeklyAssignmentCache();
+ return;
+ }
  _saveStateBeforeSupabase();
  sbSchedulePush();
  };

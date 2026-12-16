@@ -5479,7 +5479,7 @@ const _weeklyFtCache = new Map();
 
  const grossVal = Number(w.annualGrossSalary) || 0;
  const salaryCellHtml = canSeeSalary
- ? `<input type="number" step="10" min="0" data-gross-worker-id="${escapeAttr(w.id)}" value="${grossVal > 0 ? grossVal : ""}" placeholder="0,00" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold text-xs bg-white" title="Sueldo bruto anual base (se divide entre 225 días útiles y 8 h/día)" />`
+ ? `<input type="number" step="10" min="0" ${sbCtx && !sbCtx.canEditSalaries ? "disabled" : ""} data-gross-worker-id="${escapeAttr(w.id)}" value="${grossVal > 0 ? grossVal : ""}" placeholder="0,00" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold text-xs bg-white" title="Sueldo bruto anual base (se divide entre 225 días útiles y 8 h/día)" />`
  : `<span class="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] font-semibold" title="Acceso restringido por Dirección">Restringido</span>`;
 
  const costCellHtml = !canSeeSalary
@@ -5505,7 +5505,7 @@ const _weeklyFtCache = new Map();
  <td class="py-2.5 px-3 text-right font-semibold text-sky-900">${formatHoursES(calc.nocturnalHours)}</td>
  <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${otCellHtml}</td>
  <td class="py-2.5 px-3 text-right font-semibold text-violet-900">${formatHoursES(calc.holidayHours)}</td>
- <td class="py-2.5 px-3 text-right font-extrabold text-emerald-800">${formatMoneyES(calc.estimatedAmount)}</td>
+ <td class="py-2.5 px-3 text-right font-extrabold text-emerald-800">${canSeeSalary ? formatMoneyES(calc.estimatedAmount) : "••••"}</td>
  <td class="py-2.5 px-3 min-w-[200px]">
  <div class="flex items-center justify-between text-[11px] mb-1">
  <span class="font-bold text-slate-800">${annualOt.toFixed(1).replace(".", ",")} / ${cap.toFixed(0)} h</span>
@@ -5542,7 +5542,7 @@ const _weeklyFtCache = new Map();
  <td class="py-2.5 px-3 text-right text-sky-900">${formatHoursES(sumNoctHours)}</td>
  <td class="py-2.5 px-3 text-right text-amber-900">${formatHoursES(sumOtHours)}</td>
  <td class="py-2.5 px-3 text-right text-violet-900">${formatHoursES(sumHolidayHours)}</td>
- <td class="py-2.5 px-3 text-right text-emerald-900">${formatMoneyES(sumAmount)}</td>
+ <td class="py-2.5 px-3 text-right text-emerald-900">${canSeeSalary ? formatMoneyES(sumAmount) : "••••"}</td>
  <td class="py-2.5 px-3 text-xs font-semibold text-slate-600">Tope individual: ${cap} h/año</td>
  `;
  summaryBody.appendChild(trTotal);
@@ -5553,7 +5553,7 @@ const _weeklyFtCache = new Map();
  document.getElementById("kpiNocturnalDetail").textContent = `Tarifa nocturna: ${noctR} €/h`;
  document.getElementById("kpiOvertimeHours").textContent = formatHoursES(sumOtHours + sumHolidayHours);
  document.getElementById("kpiOvertimeDetail").textContent = `Extras: ${formatHoursES(sumOtHours)} (${otR} €/h) • Festivos: ${formatHoursES(sumHolidayHours)} (${holR} €/h)`;
- document.getElementById("kpiEstimatedAmount").textContent = formatMoneyES(sumAmount);
+ document.getElementById("kpiEstimatedAmount").textContent = canSeeSalary ? formatMoneyES(sumAmount) : "••••";
  document.getElementById("kpiRatesSummary").textContent =
  `Tarifas vigentes: Noct. ${noctR} €/h • Extra ${otR} €/h • Fest. ${holR} €/h`;
 
@@ -6188,7 +6188,7 @@ function renderPosAndShiftManagers() {
  calc.nocturnalHours.toFixed(2).replace(".", ","),
  calc.overtimeHours.toFixed(2).replace(".", ","),
  calc.holidayHours.toFixed(2).replace(".", ","),
- calc.estimatedAmount.toFixed(2).replace(".", ","),
+ canUserViewGrossSalary(state.currentUser) ? calc.estimatedAmount.toFixed(2).replace(".", ",") : "",
  annualOt.toFixed(2).replace(".", ","),
  cap.toFixed(2).replace(".", ",")
  ];
@@ -7885,7 +7885,7 @@ renderVariablesSubmissionStatus(cycle);
  workerCount: visibleWorkers.length,
  entriesValidated: entriesUpdated,
  extraAndHolidayHours: Number(totalHours.toFixed(2)),
- estimatedAmount: Number(totalAmount.toFixed(2)),
+ estimatedAmount: canUserViewGrossSalary(state.currentUser) ? Number(totalAmount.toFixed(2)) : 0,
  sentAt: new Date().toISOString(),
  sentBy: state.currentUser?.name || "Dirección"
  };
@@ -7895,7 +7895,7 @@ renderVariablesSubmissionStatus(cycle);
  saveState();
  renderVariablesTab();
  showToast(
- `Variables ${payrollCycleShortLabel()} enviadas (${deptName}, ${cycle.startDate} → ${cycle.endDate}): ${entriesUpdated} borrador(es) validado(s) • ${formatMoneyES(totalAmount)}.`
+ `Variables ${payrollCycleShortLabel()} enviadas (${deptName}, ${cycle.startDate} → ${cycle.endDate}): ${entriesUpdated} borrador(es) validado(s)${canUserViewGrossSalary(state.currentUser) ? " • " + formatMoneyES(totalAmount) : ""}.`
  );
  });
  }
@@ -7920,7 +7920,7 @@ renderVariablesSubmissionStatus(cycle);
  dateStyle: "short",
  timeStyle: "short"
  });
- metaEl.textContent = `Último envío ${payrollCycleShortLabel()}: ${dtStr} por ${lastMatch.sentBy} (${lastMatch.departmentName} • ${lastMatch.entriesValidated} validados • ${formatMoneyES(lastMatch.estimatedAmount)}).`;
+ metaEl.textContent = `Último envío ${payrollCycleShortLabel()}: ${dtStr} por ${lastMatch.sentBy} (${lastMatch.departmentName} • ${lastMatch.entriesValidated} validados${canUserViewGrossSalary(state.currentUser) ? " • " + formatMoneyES(lastMatch.estimatedAmount) : ""}).`;
  }
 
  function renderVacationsDepartmentSummary(workerSummaries) {
@@ -8124,6 +8124,9 @@ renderVariablesSubmissionStatus(cycle);
  sbRowId = null;
  sbUpdatedAt = null;
  sbCtx = null;
+ sbSalaryCache = new Map();
+ sbSalaryReady = false;
+ try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SB_SCOPE_KEY); } catch (e) {}
  sbShowLogin();
  });
  document.getElementById("sbSwitchBtn").addEventListener("click", async () => {
@@ -8210,6 +8213,7 @@ renderVariablesSubmissionStatus(cycle);
  const SB_ROLE_LABELS = {
  admin_empresa: "Administrador de empresa",
  encargado_centro: "Encargado de centro",
+ rrhh: "RRHH",
  lectura: "Solo lectura"
  };
 
@@ -8226,6 +8230,9 @@ renderVariablesSubmissionStatus(cycle);
  const allOn = { manageEmployees: true, manageDeptStructureAndShifts: true, manageSchedulesAndVacations: true, manageVariablesAndSubmitReport: true, canViewAnnualGrossSalary: true, canLockLiquidationPeriod: true };
  if (sbCtx.rol === "admin_empresa") {
  return { id: sbCtx.userId, name, role: "DIRECTOR", departmentIds: ["ALL"], permissions: allOn };
+ }
+ if (sbCtx.rol === "rrhh") {
+ return { id: sbCtx.userId, name, role: "HR", departmentIds: ["ALL"], permissions: { manageEmployees: false, manageDeptStructureAndShifts: false, manageSchedulesAndVacations: false, manageVariablesAndSubmitReport: false, canViewAnnualGrossSalary: true, canLockLiquidationPeriod: false } };
  }
  if (sbCtx.rol === "lectura") {
  return { id: sbCtx.userId, name, role: "VIEWER", departmentIds: ["ALL"], permissions: { manageEmployees: false, manageDeptStructureAndShifts: false, manageSchedulesAndVacations: false, manageVariablesAndSubmitReport: false, canViewAnnualGrossSalary: false, canLockLiquidationPeriod: false } };
@@ -8267,6 +8274,7 @@ renderVariablesSubmissionStatus(cycle);
  document.querySelectorAll("button, input, select, textarea").forEach((el) => {
  if (el.disabled) return;
  if (el.matches(SB_RO_ALLOW)) return;
+ if (sbCtx.canEditSalaries && el.matches("input[data-gross-worker-id]")) return;
  el.disabled = true;
  el.setAttribute("data-ro-disabled", "1");
  el.title = "Solo lectura";
@@ -8379,6 +8387,75 @@ renderVariablesSubmissionStatus(cycle);
  : "Solo el administrador de empresa puede cambiar el ciclo.";
  }
 
+ // =====================================================================
+ // SUELDOS: viven en public.sueldos_empleados (con su propia seguridad), no en el JSON del cuadrante
+ // =====================================================================
+ const SB_SALARY_TABLE = "sueldos_empleados";
+ let sbSalaryCache = new Map();
+ let sbSalaryReady = false;
+ let sbSalaryTimer = null;
+ let sbSalarySyncing = false;
+
+ // Pone en cada trabajador el sueldo que corresponde a quien ha iniciado sesión
+ function sbInjectSalaries() {
+ if (!sbCtx || !Array.isArray(state.workers)) return;
+ state.workers.forEach((w) => {
+ if (!sbCtx.canViewSalaries) { w.annualGrossSalary = 0; return; }
+ const r = sbSalaryCache.get(w.id);
+ if (r) w.annualGrossSalary = r.salary;
+ });
+ }
+
+ async function sbLoadSalaries() {
+ sbSalaryCache = new Map();
+ sbSalaryReady = false;
+ if (!sbCtx.canViewSalaries) { sbInjectSalaries(); return; }
+ const res = await sb.from(SB_SALARY_TABLE)
+ .select("worker_id, departamento_id, salario_bruto_anual")
+ .eq("empresa_id", sbCtx.empresaId)
+ .eq("punto_venta_id", sbCtx.puntoVentaId);
+ if (res.error) {
+ console.warn("Sueldos no disponibles:", res.error.message);
+ return;
+ }
+ (res.data || []).forEach((r) => {
+ sbSalaryCache.set(r.worker_id, { salary: Number(r.salario_bruto_anual) || 0, dept: r.departamento_id || null });
+ });
+ sbSalaryReady = true;
+ sbInjectSalaries();
+ }
+
+ async function sbSyncSalaries() {
+ if (!sbCtx || !sbCtx.canEditSalaries || !sbSalaryReady || sbSalarySyncing) return;
+ sbSalarySyncing = true;
+ try {
+ const rows = [];
+ (state.workers || []).forEach((w) => {
+ const sal = Math.max(0, Number(w.annualGrossSalary) || 0);
+ const dept = w.departmentId || null;
+ const c = sbSalaryCache.get(w.id);
+ if ((!c && sal > 0) || (c && (c.salary !== sal || (c.dept || null) !== dept))) {
+ rows.push({ empresa_id: sbCtx.empresaId, punto_venta_id: sbCtx.puntoVentaId, worker_id: w.id, departamento_id: dept, salario_bruto_anual: sal });
+ }
+ });
+ if (!rows.length) return;
+ const res = await sb.from(SB_SALARY_TABLE).upsert(rows, { onConflict: "empresa_id,punto_venta_id,worker_id" });
+ if (res.error) throw res.error;
+ rows.forEach((r) => sbSalaryCache.set(r.worker_id, { salary: r.salario_bruto_anual, dept: r.departamento_id }));
+ } catch (err) {
+ console.error("Error guardando sueldos:", err);
+ showToast("No se pudieron guardar los sueldos (" + (err && err.message ? err.message : err) + ").");
+ } finally {
+ sbSalarySyncing = false;
+ }
+ }
+
+ function sbScheduleSalarySync() {
+ if (!sbCtx || !sbCtx.canEditSalaries || !sbSalaryReady) return;
+ clearTimeout(sbSalaryTimer);
+ sbSalaryTimer = setTimeout(sbSyncSalaries, 600);
+ }
+
  function sbBlankState() {
  const base = createInitialState();
  return {
@@ -8405,13 +8482,11 @@ renderVariablesSubmissionStatus(cycle);
  sbRowId = row.id;
  sbUpdatedAt = row.updated_at;
  const incoming = row.datos_cuadrante_json;
- if (incoming && Array.isArray(incoming.workers) && incoming.workers.length) {
- applyIncomingStateFromMaster(incoming, masterRevision);
- return false;
- }
  if (incoming && Array.isArray(incoming.workers)) {
- // plantilla vacía guardada a propósito
+ // (con trabajadores o con la plantilla vacía guardada a propósito)
  applyIncomingStateFromMaster(incoming, masterRevision);
+ sbInjectSalaries();
+ renderAll();
  return false;
  }
  // empresa nueva: fila creada por el alta, sin datos de la app todavía
@@ -8495,7 +8570,9 @@ renderVariablesSubmissionStatus(cycle);
  maxCentros: emp.data.max_centros,
  configGlobal: emp.data.config_global_json || {},
  rol: access.rol,
- readOnly: access.rol === "lectura",
+ readOnly: access.rol === "lectura" || access.rol === "rrhh",
+ canEditSalaries: access.rol === "admin_empresa" || access.rol === "rrhh",
+ canViewSalaries: access.rol === "admin_empresa" || access.rol === "rrhh" || (access.rol === "encargado_centro" && (access.permisos_extra || {}).ver_sueldos === true),
  nombreVisible: access.nombre_visible || "",
  permisosExtra: access.permisos_extra || {},
  puntoVentaId: centro.id,
@@ -8524,10 +8601,12 @@ renderVariablesSubmissionStatus(cycle);
  needsPush = true;
  }
  try { localStorage.setItem(SB_SCOPE_KEY, scope); } catch (e) {}
+ await sbLoadSalaries();
  if (!sbCtx.readOnly) {
  document.querySelectorAll("[data-ro-disabled]").forEach((el) => { el.disabled = false; el.removeAttribute("data-ro-disabled"); el.removeAttribute("title"); });
  }
  renderAll();
+ await sbSyncSalaries();
  if (needsPush && !sbCtx.readOnly) await sbPush();
  const ov = document.getElementById("sbLoginOverlay");
  if (ov) ov.remove();
@@ -8582,6 +8661,9 @@ renderVariablesSubmissionStatus(cycle);
  try {
  sbSetStatus("Guardando...", "info");
  const snapshot = JSON.parse(JSON.stringify(state));
+ if (!sbCtx.canViewSalaries || sbSalaryReady) {
+ (snapshot.workers || []).forEach((w) => { delete w.annualGrossSalary; });
+ }
  let conflict = false;
  if (sbRowId) {
  const res = await sb.from(SB_TABLE)
@@ -8637,6 +8719,7 @@ renderVariablesSubmissionStatus(cycle);
 
  const _saveStateBeforeSupabase = saveState;
  saveState = function () {
+ sbScheduleSalarySync();
  if (sbCtx && sbCtx.readOnly) {
  clearWeeklyAssignmentCache();
  return;

@@ -341,7 +341,7 @@
  </span>
  </div>
  <p class="text-xs text-slate-500">
- Cálculo dinámico por ciclo base + plan de relevo integrado + cambios puntuales reversibles + liquidación (16→15)
+ Cálculo dinámico por ciclo base + plan de relevo integrado + cambios puntuales reversibles + liquidación (<span data-cyc="short">16→15</span>)
  </p>
  </div>
  </div>
@@ -398,7 +398,7 @@
  </button>
  <button data-tab="variables" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
  <span>Variables y Nómina</span>
- <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">16→15</span>
+ <span data-cyc="short" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">16→15</span>
  </button>
  <button data-tab="settings" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
  Configuración/Exportación
@@ -593,7 +593,7 @@
  <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
  <div class="space-y-1">
  <div class="flex items-center gap-2 flex-wrap">
- <h2 class="text-base font-bold text-slate-900">Variables y Nómina (Ciclo del 16 al 15)</h2>
+ <h2 class="text-base font-bold text-slate-900">Variables y Nómina (Ciclo <span data-cyc="desc">del 16 al 15</span>)</h2>
  <span id="periodStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
  Abierto / Borrador
  </span>
@@ -632,7 +632,7 @@
  </button>
 
  <button id="submitVariablesBatchBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-700 text-white hover:bg-indigo-800 transition cursor-pointer">
- Enviar Variables 16→15
+ Enviar Variables <span data-cyc="short">16→15</span>
  </button>
  </div>
  </div>
@@ -641,7 +641,7 @@
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Horas Trabajadas (Tramo)</span>
  <div class="mt-1.5 text-2xl font-extrabold text-slate-900" id="kpiWorkedHours">0,0 h</div>
- <p class="mt-1 text-xs text-slate-500" id="kpiWorkedDetail">Turnos operativos del 16 al 15</p>
+ <p class="mt-1 text-xs text-slate-500" id="kpiWorkedDetail">Turnos operativos <span data-cyc="desc">del 16 al 15</span></p>
  </div>
 
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -653,7 +653,7 @@
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Horas Extras / Fest.</span>
  <div class="mt-1.5 text-2xl font-extrabold text-amber-800" id="kpiOvertimeHours">0,0 h</div>
- <p class="mt-1 text-xs text-slate-500" id="kpiOvertimeDetail">Registradas en el tramo 16→15</p>
+ <p class="mt-1 text-xs text-slate-500" id="kpiOvertimeDetail">Registradas en el tramo <span data-cyc="short">16→15</span></p>
  </div>
 
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -703,7 +703,7 @@
  <div>
  <h3 class="text-sm font-bold text-slate-900">Alta / Edición de Variable Manual</h3>
  <p class="text-xs text-slate-500">
- Registra horas extras o festivos trabajados dentro del ciclo del 16 al 15.
+ Registra horas extras o festivos trabajados dentro del ciclo <span data-cyc="desc">del 16 al 15</span>.
  </p>
  </div>
 
@@ -953,7 +953,7 @@
  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
  <div class="flex items-center justify-between gap-2">
  <h2 class="text-base font-bold text-slate-900">Horas Nocturnas por Turno y Tarifa</h2>
- <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Recálculo 16→15</span>
+ <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Recálculo <span data-cyc="short">16→15</span></span>
  </div>
  <div class="space-y-3 text-sm">
  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -1110,7 +1110,7 @@
  </div>
 
  <ul class="text-xs text-amber-950 space-y-1 list-disc pl-5">
- <li><strong>Antes de reemplazar <code>index.html</code>:</strong> descarga siempre una copia <strong>JSON</strong> actualizada para conservar tus cambios puntuales, variables (16→15), regímenes y ajustes.</li>
+ <li><strong>Antes de reemplazar <code>index.html</code>:</strong> descarga siempre una copia <strong>JSON</strong> actualizada para conservar tus cambios puntuales, variables (<span data-cyc="short">16→15</span>), regímenes y ajustes.</li>
  <li><strong>Al abrir la nueva versión o cambiar de equipo:</strong> verifica que los datos carguen y, si cambias de navegador o limpias caché, usa <strong>Importar Respaldo JSON</strong>.</li>
  <li><strong>Protección continua:</strong> las vacaciones (<code>V</code>), festivos (<code>F</code>) y el ciclo base se mantienen intactos al restaurar.</li>
  </ul>
@@ -2870,17 +2870,69 @@ const _weeklyFtCache = new Map();
  return days;
  }
 
+ const DEFAULT_PAYROLL_CYCLE = { mode: "CUSTOM_CUTOFF", startDay: 16, endDay: 15, spansPreviousMonth: true };
+
+ // Ciclo de nómina de la empresa (viene de empresas.config_global_json); si no hay, 16→15
+ function getPayrollCycleConfig() {
+ const raw = sbCtx && sbCtx.configGlobal && sbCtx.configGlobal.payrollCycle;
+ if (!raw || typeof raw !== "object") return DEFAULT_PAYROLL_CYCLE;
+ if (raw.mode === "CALENDAR_MONTH") return { mode: "CALENDAR_MONTH", startDay: 1, endDay: 31, spansPreviousMonth: false };
+ const end = Math.round(Number(raw.endDay));
+ if (raw.mode === "CUSTOM_CUTOFF" && end >= 1 && end <= 31) {
+ return { mode: "CUSTOM_CUTOFF", startDay: end + 1, endDay: end, spansPreviousMonth: end < 31 };
+ }
+ return DEFAULT_PAYROLL_CYCLE;
+ }
+
+ function payrollCycleShortLabel(cfg) {
+ const c = cfg || getPayrollCycleConfig();
+ return c.mode === "CALENDAR_MONTH" || c.endDay >= 31 ? "Mes natural" : `${c.endDay >= 31 ? 1 : c.endDay + 1}→${c.endDay}`;
+ }
+
+ function payrollCycleDescLabel(cfg) {
+ const c = cfg || getPayrollCycleConfig();
+ return c.mode === "CALENDAR_MONTH" || c.endDay >= 31 ? "mes natural (del 1 al fin de mes)" : `del ${c.endDay + 1} al ${c.endDay}`;
+ }
+
+ function applyPayrollCycleLabels() {
+ const cfg = getPayrollCycleConfig();
+ const short = payrollCycleShortLabel(cfg);
+ const desc = payrollCycleDescLabel(cfg);
+ document.querySelectorAll("[data-cyc]").forEach((el) => {
+ el.textContent = el.getAttribute("data-cyc") === "short" ? short : desc;
+ });
+ }
+
+ function daysInMonthUTC(y, m0) {
+ return new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+ }
+
+ // Cada período empieza el día siguiente al corte del mes anterior y acaba en el corte del mes: nunca quedan huecos ni solapes
+ function computePayrollCycle(year, monthIndex0, cfg) {
+ const y = Number(year);
+ const m = Number(monthIndex0);
+ const endDay = cfg.mode === "CALENDAR_MONTH" ? 31 : cfg.endDay;
+ let py = y;
+ let pm = m - 1;
+ if (pm < 0) { pm = 11; py = y - 1; }
+ const cutPrev = Math.min(endDay, daysInMonthUTC(py, pm));
+ const cutNow = Math.min(endDay, daysInMonthUTC(y, m));
+ const startDate = addDaysISO(`${py}-${String(pm + 1).padStart(2, "0")}-${String(cutPrev).padStart(2, "0")}`, 1);
+ const endDate = `${y}-${String(m + 1).padStart(2, "0")}-${String(cutNow).padStart(2, "0")}`;
+ return { startDate, endDate };
+ }
+
  function getLiquidationCycle(year, monthIndex0) {
  const y = Number(year);
  const m = Number(monthIndex0);
- let startYear = y;
- let startMonth0 = m - 1;
- if (startMonth0 < 0) {
- startMonth0 = 11;
- startYear = y - 1;
+ const key = `${y}-${m}`;
+ let { startDate, endDate } = computePayrollCycle(y, m, getPayrollCycleConfig());
+ // un período ya cerrado conserva las fechas con las que se cerró, aunque después cambie el ciclo de la empresa
+ const frozen = state.lockedPeriods && state.lockedPeriods[key] && state.lockedPeriodRanges && state.lockedPeriodRanges[key];
+ if (frozen && frozen.startDate && frozen.endDate) {
+ startDate = frozen.startDate;
+ endDate = frozen.endDate;
  }
- const startDate = `${startYear}-${String(startMonth0 + 1).padStart(2, "0")}-16`;
- const endDate = `${y}-${String(m + 1).padStart(2, "0")}-15`;
 
  const days = [];
  let cursor = startDate;
@@ -2890,7 +2942,7 @@ const _weeklyFtCache = new Map();
  }
 
  return {
- key: `${y}-${m}`,
+ key,
  year: y,
  monthIndex0: m,
  monthName: MONTH_NAMES[m],
@@ -5527,7 +5579,7 @@ const _weeklyFtCache = new Map();
  entriesBody.innerHTML = `
  <tr>
  <td colspan="8" class="py-7 px-4 text-center text-slate-500 text-xs sm:text-sm">
- No hay horas extras ni festivos manuales registrados en este tramo (16→15).
+ No hay horas extras ni festivos manuales registrados en este tramo (${payrollCycleShortLabel()}).
  </td>
  </tr>
  `;
@@ -6267,6 +6319,9 @@ function renderPosAndShiftManagers() {
  if (!state.lockedPeriods) state.lockedPeriods = {};
  const nextLocked = !Boolean(state.lockedPeriods[cycle.key]);
  state.lockedPeriods[cycle.key] = nextLocked;
+ if (!state.lockedPeriodRanges) state.lockedPeriodRanges = {};
+ if (nextLocked) state.lockedPeriodRanges[cycle.key] = { startDate: cycle.startDate, endDate: cycle.endDate };
+ else delete state.lockedPeriodRanges[cycle.key];
  saveState();
  renderVariablesTab();
  showToast(
@@ -7840,7 +7895,7 @@ renderVariablesSubmissionStatus(cycle);
  saveState();
  renderVariablesTab();
  showToast(
- `Variables 16→15 enviadas (${deptName}, ${cycle.startDate} → ${cycle.endDate}): ${entriesUpdated} borrador(es) validado(s) • ${formatMoneyES(totalAmount)}.`
+ `Variables ${payrollCycleShortLabel()} enviadas (${deptName}, ${cycle.startDate} → ${cycle.endDate}): ${entriesUpdated} borrador(es) validado(s) • ${formatMoneyES(totalAmount)}.`
  );
  });
  }
@@ -7857,7 +7912,7 @@ renderVariablesSubmissionStatus(cycle);
  );
 
  if (!lastMatch) {
- metaEl.textContent = `Envío 16→15: pendiente de remitir para ${getDepartmentNameById(deptId)} en este ciclo.`;
+ metaEl.textContent = `Envío ${payrollCycleShortLabel()}: pendiente de remitir para ${getDepartmentNameById(deptId)} en este ciclo.`;
  return;
  }
 
@@ -7865,7 +7920,7 @@ renderVariablesSubmissionStatus(cycle);
  dateStyle: "short",
  timeStyle: "short"
  });
- metaEl.textContent = `Último envío 16→15: ${dtStr} por ${lastMatch.sentBy} (${lastMatch.departmentName} • ${lastMatch.entriesValidated} validados • ${formatMoneyES(lastMatch.estimatedAmount)}).`;
+ metaEl.textContent = `Último envío ${payrollCycleShortLabel()}: ${dtStr} por ${lastMatch.sentBy} (${lastMatch.departmentName} • ${lastMatch.entriesValidated} validados • ${formatMoneyES(lastMatch.estimatedAmount)}).`;
  }
 
  function renderVacationsDepartmentSummary(workerSummaries) {
@@ -7920,6 +7975,8 @@ renderVariablesSubmissionStatus(cycle);
 
  function renderAll() {
  sbEnforceRole();
+ applyPayrollCycleLabels();
+ sbRenderCycleCard();
  clearWeeklyAssignmentCache();
  renderContextFiltersBar();
  document.getElementById("yearSelect").value = String(state.activeYear);
@@ -8227,6 +8284,99 @@ renderVariablesSubmissionStatus(cycle);
  requestAnimationFrame(() => { scheduled = false; sbDisableForReadOnly(); });
  });
  sbReadOnlyObserver.observe(document.body, { childList: true, subtree: true });
+ }
+
+ function sbCycleFormToConfig() {
+ const mode = document.getElementById("pcMode").value;
+ if (mode === "CALENDAR_MONTH") return { mode, startDay: 1, endDay: 31, spansPreviousMonth: false };
+ const end = Math.min(28, Math.max(1, Math.round(Number(document.getElementById("pcEndDay").value) || 15)));
+ return { mode: "CUSTOM_CUTOFF", startDay: end + 1, endDay: end, spansPreviousMonth: true };
+ }
+
+ function sbCycleFormPreview() {
+ const out = document.getElementById("pcPreview");
+ if (!out) return;
+ const cfg = sbCycleFormToConfig();
+ const c = computePayrollCycle(2027, 2, cfg);
+ out.textContent = `Ejemplo, nómina de marzo 2027: ${formatDisplayDateES(c.startDate)} → ${formatDisplayDateES(c.endDate)}`;
+ document.getElementById("pcEndDayWrap").classList.toggle("hidden", cfg.mode === "CALENDAR_MONTH");
+ }
+
+ function sbRenderCycleCard() {
+ const tab = document.getElementById("tab-settings");
+ if (!tab || !sbCtx) return;
+ const isAdmin = sbCtx.rol === "admin_empresa";
+ let card = document.getElementById("payrollCycleCard");
+ if (!card) {
+ card = document.createElement("div");
+ card.id = "payrollCycleCard";
+ card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3";
+ card.innerHTML = `
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Ciclo de nómina de la empresa</h2>
+ <p class="text-xs text-slate-500">Define entre qué días se cierran las variables de nómina. Vale para todos los centros de la empresa.</p>
+ </div>
+ <span id="pcCurrent" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+ </div>
+ <div class="flex flex-wrap items-end gap-3 text-xs">
+ <div>
+ <label for="pcMode" class="block font-semibold text-slate-700 mb-1">Tipo de ciclo</label>
+ <select id="pcMode" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900">
+ <option value="CUSTOM_CUTOFF">Corte personalizado (ej. 16→15)</option>
+ <option value="CALENDAR_MONTH">Mes natural (1 al fin de mes)</option>
+ </select>
+ </div>
+ <div id="pcEndDayWrap">
+ <label for="pcEndDay" class="block font-semibold text-slate-700 mb-1">Último día del ciclo (1-28)</label>
+ <input id="pcEndDay" type="number" min="1" max="28" class="w-24 px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-900" />
+ </div>
+ <button type="button" id="pcSaveBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Guardar ciclo</button>
+ </div>
+ <p id="pcPreview" class="text-xs text-slate-600"></p>
+ <p id="pcNote" class="text-[11px] text-slate-500"></p>`;
+ tab.insertBefore(card, tab.firstChild);
+ document.getElementById("pcMode").addEventListener("change", sbCycleFormPreview);
+ document.getElementById("pcEndDay").addEventListener("input", sbCycleFormPreview);
+ document.getElementById("pcSaveBtn").addEventListener("click", async () => {
+ if (!sbCtx || sbCtx.rol !== "admin_empresa") return;
+ const cfg = sbCycleFormToConfig();
+ if (!window.confirm("Vas a cambiar el ciclo de nómina de TODA la empresa.\n\nLos períodos ya cerrados (Liquidados) conservan sus fechas. Los demás se recalculan con el nuevo ciclo.\n\n¿Continuar?")) return;
+ const btn = document.getElementById("pcSaveBtn");
+ btn.disabled = true;
+ try {
+ const merged = { ...(sbCtx.configGlobal || {}), payrollCycle: cfg };
+ const res = await sb.from("empresas").update({ config_global_json: merged }).eq("id", sbCtx.empresaId).select("config_global_json");
+ if (res.error) throw res.error;
+ if (!res.data || !res.data.length) throw new Error("No tienes permiso para cambiar el ciclo.");
+ sbCtx.configGlobal = res.data[0].config_global_json || merged;
+ clearWeeklyAssignmentCache();
+ renderAll();
+ showToast("Ciclo de nómina guardado: " + payrollCycleShortLabel(getPayrollCycleConfig()) + ".");
+ } catch (err) {
+ showToast("No se pudo guardar el ciclo: " + (err && err.message ? err.message : err));
+ } finally {
+ btn.disabled = false;
+ }
+ });
+ }
+ const cfg = getPayrollCycleConfig();
+ document.getElementById("pcCurrent").textContent = "Actual: " + payrollCycleShortLabel(cfg);
+ const active = card.contains(document.activeElement);
+ if (!active) {
+ document.getElementById("pcMode").value = cfg.mode === "CALENDAR_MONTH" ? "CALENDAR_MONTH" : "CUSTOM_CUTOFF";
+ document.getElementById("pcEndDay").value = cfg.mode === "CALENDAR_MONTH" ? 15 : Math.min(28, cfg.endDay);
+ sbCycleFormPreview();
+ }
+ ["pcMode", "pcEndDay", "pcSaveBtn"].forEach((id) => {
+ const el = document.getElementById(id);
+ el.disabled = !isAdmin || (sbCtx.readOnly && true);
+ if (!isAdmin) el.setAttribute("data-ro-ok", "1");
+ });
+ document.getElementById("pcSaveBtn").classList.toggle("hidden", !isAdmin);
+ document.getElementById("pcNote").textContent = isAdmin
+ ? "Solo el administrador de empresa puede cambiarlo."
+ : "Solo el administrador de empresa puede cambiar el ciclo.";
  }
 
  function sbBlankState() {

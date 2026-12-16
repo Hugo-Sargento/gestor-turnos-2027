@@ -6,6 +6,7 @@
  <title>GesTur</title>
  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231E3A8A'/><text x='46' y='67' font-family='Arial, sans-serif' font-size='48' font-weight='bold' fill='white' text-anchor='middle'>GT</text><circle cx='80' cy='24' r='10' fill='%2310B981'/></svg>">
  <script src="https://cdn.tailwindcss.com"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -8001,6 +8002,265 @@ renderVariablesSubmissionStatus(cycle);
  document.getElementById("checkAppUpdateBtn")?.addEventListener("click", () => {
  checkForAppUpdate(false);
  });
+
+ // =====================================================================
+ // CAPA DE SINCRONIZACIÓN CON SUPABASE (GesTur-prod)
+ // Todo el estado de la app se guarda en una fila de public.cuadrantes_estado.
+ // La seguridad real la imponen las políticas RLS de la base de datos.
+ // =====================================================================
+ const SB_URL = "https://wydpkutbulcjdprutlzv.supabase.co";
+ const SB_KEY = "sb_publishable_i9FJXV1Ux_Y0mbhcLM1fBg_6Vh0z8J8";
+ const SB_EMPRESA_ID = "617b91f3-02d8-40aa-af9b-0de0ccd5095e";
+ const SB_PUNTO_VENTA_ID = "74523ba6-d1d2-45ef-bfd4-7599927f81d1";
+ const SB_ANIO = 2027;
+ const SB_TABLE = "cuadrantes_estado";
+
+ const sb = (window.supabase && typeof window.supabase.createClient === "function")
+ ? window.supabase.createClient(SB_URL, SB_KEY)
+ : null;
+
+ let sbReady = false;
+ let sbRowId = null;
+ let sbUpdatedAt = null;
+ let sbPushTimer = null;
+ let sbPushing = false;
+ let sbPendingPush = false;
+ let sbConflictOpen = false;
+
+ function sbSetStatus(text, tone) {
+ let pill = document.getElementById("sbStatusPill");
+ if (!pill) {
+ pill = document.createElement("div");
+ pill.id = "sbStatusPill";
+ pill.className = "fixed bottom-3 left-3 z-[9000] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border shadow-sm bg-white";
+ pill.innerHTML = '<span id="sbStatusText"></span><button type="button" id="sbLogoutBtn" class="underline text-slate-600 hover:text-slate-900 cursor-pointer">Cerrar sesión</button>';
+ document.body.appendChild(pill);
+ document.getElementById("sbLogoutBtn").addEventListener("click", async () => {
+ sbReady = false;
+ clearTimeout(sbPushTimer);
+ try { await sb.auth.signOut(); } catch (e) {}
+ sbRowId = null;
+ sbUpdatedAt = null;
+ sbShowLogin();
+ });
+ }
+ const tones = {
+ ok: "border-emerald-300 text-emerald-900",
+ warn: "border-amber-300 text-amber-950",
+ err: "border-rose-300 text-rose-900",
+ info: "border-sky-300 text-sky-900"
+ };
+ pill.className = "fixed bottom-3 left-3 z-[9000] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border shadow-sm bg-white " + (tones[tone] || tones.info);
+ document.getElementById("sbStatusText").textContent = text;
+ }
+
+ function sbShowLogin(message) {
+ const old = document.getElementById("sbLoginOverlay");
+ if (old) old.remove();
+ const pill = document.getElementById("sbStatusPill");
+ if (pill) pill.remove();
+ const ov = document.createElement("div");
+ ov.id = "sbLoginOverlay";
+ ov.className = "fixed inset-0 z-[10000] bg-slate-900/95 flex items-center justify-center p-4";
+ ov.innerHTML = `
+ <form id="sbLoginForm" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-4">
+ <div>
+ <h1 class="text-xl font-extrabold text-slate-900">GesTur</h1>
+ <p class="text-xs text-slate-500 mt-0.5">Inicia sesión para acceder a tus cuadrantes.</p>
+ </div>
+ <div>
+ <label for="sbEmail" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+ <input id="sbEmail" type="email" autocomplete="username" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+ </div>
+ <div>
+ <label for="sbPassword" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+ <input id="sbPassword" type="password" autocomplete="current-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+ </div>
+ <p id="sbLoginError" class="text-xs text-rose-700 min-h-[1rem]"></p>
+ <button type="submit" id="sbLoginBtn" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Entrar</button>
+ </form>`;
+ document.body.appendChild(ov);
+ const errEl = document.getElementById("sbLoginError");
+ if (message) errEl.textContent = message;
+ document.getElementById("sbLoginForm").addEventListener("submit", async (ev) => {
+ ev.preventDefault();
+ const btn = document.getElementById("sbLoginBtn");
+ btn.disabled = true;
+ btn.textContent = "Entrando...";
+ errEl.textContent = "";
+ try {
+ const { data, error } = await sb.auth.signInWithPassword({
+ email: document.getElementById("sbEmail").value.trim(),
+ password: document.getElementById("sbPassword").value
+ });
+ if (error) throw error;
+ await sbStart(data.user);
+ } catch (err) {
+ errEl.textContent = "No se pudo iniciar sesión: " + (err && err.message ? err.message : err);
+ btn.disabled = false;
+ btn.textContent = "Entrar";
+ }
+ });
+ }
+
+ async function sbFetchRow() {
+ const { data, error } = await sb.from(SB_TABLE)
+ .select("id, datos_cuadrante_json, updated_at")
+ .eq("empresa_id", SB_EMPRESA_ID)
+ .eq("punto_venta_id", SB_PUNTO_VENTA_ID)
+ .eq("anio", SB_ANIO)
+ .maybeSingle();
+ if (error) throw error;
+ return data;
+ }
+
+ function sbApplyRow(row) {
+ sbRowId = row.id;
+ sbUpdatedAt = row.updated_at;
+ const incoming = row.datos_cuadrante_json;
+ if (incoming && Array.isArray(incoming.workers) && incoming.workers.length) {
+ applyIncomingStateFromMaster(incoming, masterRevision);
+ }
+ }
+
+ async function sbStart(user) {
+ sbSetStatus("Cargando datos...", "info");
+ try {
+ const row = await sbFetchRow();
+ if (row) {
+ sbApplyRow(row);
+ sbReady = true;
+ } else {
+ sbReady = true;
+ await sbPush();
+ }
+ const ov = document.getElementById("sbLoginOverlay");
+ if (ov) ov.remove();
+ sbSetStatus("Conectado" + (user && user.email ? " • " + user.email : ""), "ok");
+ } catch (err) {
+ console.error("Error cargando desde Supabase:", err);
+ sbReady = false;
+ sbShowLogin("No se pudieron cargar los datos: " + (err && err.message ? err.message : err));
+ }
+ }
+
+ async function sbHandleConflict() {
+ if (sbConflictOpen) return;
+ sbConflictOpen = true;
+ sbSetStatus("Conflicto de versión", "warn");
+ try {
+ const loadCloud = window.confirm(
+ "Los datos en la nube han cambiado desde otro equipo o pestaña.\n\n" +
+ "Aceptar = cargar la versión de la nube (se pierden tus últimos cambios locales).\n" +
+ "Cancelar = conservar tus cambios locales."
+ );
+ const row = await sbFetchRow();
+ if (loadCloud) {
+ if (row) sbApplyRow(row);
+ sbSetStatus("Cargada la versión de la nube", "ok");
+ return;
+ }
+ const overwrite = window.confirm("¿Sobrescribir la nube con tus cambios locales?");
+ if (overwrite) {
+ if (row) { sbRowId = row.id; sbUpdatedAt = row.updated_at; }
+ sbConflictOpen = false;
+ await sbPush();
+ } else {
+ sbSetStatus("Sin guardar en la nube (conflicto)", "warn");
+ }
+ } catch (err) {
+ console.error("Error resolviendo conflicto:", err);
+ sbSetStatus("Error de conexión", "err");
+ } finally {
+ sbConflictOpen = false;
+ }
+ }
+
+ async function sbPush() {
+ if (!sb || !sbReady || sbConflictOpen) return;
+ if (sbPushing) { sbPendingPush = true; return; }
+ sbPushing = true;
+ try {
+ sbSetStatus("Guardando...", "info");
+ const snapshot = JSON.parse(JSON.stringify(state));
+ let conflict = false;
+ if (sbRowId) {
+ const res = await sb.from(SB_TABLE)
+ .update({ datos_cuadrante_json: snapshot })
+ .eq("id", sbRowId)
+ .eq("updated_at", sbUpdatedAt)
+ .select("updated_at");
+ if (res.error) throw res.error;
+ if (!res.data || !res.data.length) conflict = true;
+ else sbUpdatedAt = res.data[0].updated_at;
+ } else {
+ const res = await sb.from(SB_TABLE)
+ .insert({
+ empresa_id: SB_EMPRESA_ID,
+ punto_venta_id: SB_PUNTO_VENTA_ID,
+ anio: SB_ANIO,
+ datos_cuadrante_json: snapshot
+ })
+ .select("id, updated_at")
+ .single();
+ if (res.error) {
+ if (res.error.code === "23505") conflict = true;
+ else throw res.error;
+ } else {
+ sbRowId = res.data.id;
+ sbUpdatedAt = res.data.updated_at;
+ }
+ }
+ if (conflict) {
+ sbPushing = false;
+ await sbHandleConflict();
+ return;
+ }
+ sbSetStatus("Guardado en la nube", "ok");
+ } catch (err) {
+ console.error("Error guardando en Supabase:", err);
+ sbSetStatus("Error al guardar en la nube", "err");
+ showToast("Aviso: guardado en local, pero falló el envío a la nube (" + (err && err.message ? err.message : err) + ").");
+ } finally {
+ sbPushing = false;
+ if (sbPendingPush) {
+ sbPendingPush = false;
+ sbSchedulePush();
+ }
+ }
+ }
+
+ function sbSchedulePush() {
+ if (!sb || !sbReady) return;
+ clearTimeout(sbPushTimer);
+ sbPushTimer = setTimeout(sbPush, 800);
+ }
+
+ const _saveStateBeforeSupabase = saveState;
+ saveState = function () {
+ _saveStateBeforeSupabase();
+ sbSchedulePush();
+ };
+
+ (async function sbInit() {
+ if (!sb) {
+ console.warn("SDK de Supabase no disponible: la app funciona solo en local.");
+ return;
+ }
+ try {
+ const { data } = await sb.auth.getSession();
+ if (data && data.session) await sbStart(data.session.user);
+ else sbShowLogin();
+ } catch (err) {
+ sbShowLogin("No se pudo comprobar la sesión: " + (err && err.message ? err.message : err));
+ }
+ sb.auth.onAuthStateChange((evt) => {
+ if (evt === "SIGNED_OUT" && sbReady) {
+ sbReady = false;
+ sbShowLogin();
+ }
+ });
+ })();
 
  renderAll();
  checkForAppUpdate(true);

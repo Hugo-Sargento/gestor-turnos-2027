@@ -2575,7 +2575,8 @@ const _weeklyFtCache = new Map();
  }
 
  function normalizeWorkersList(rawWorkers, fallbackWorkers) {
- if (!Array.isArray(rawWorkers) || !rawWorkers.length) return fallbackWorkers;
+ if (!Array.isArray(rawWorkers)) return fallbackWorkers;
+ if (!rawWorkers.length) return [];
  return rawWorkers.map((w, i) => {
  const fb = fallbackWorkers[i] || {};
  const activeFrom = w.activeFrom || fb.activeFrom || "2027-01-01";
@@ -8010,10 +8011,12 @@ renderVariablesSubmissionStatus(cycle);
  // =====================================================================
  const SB_URL = "https://wydpkutbulcjdprutlzv.supabase.co";
  const SB_KEY = "sb_publishable_i9FJXV1Ux_Y0mbhcLM1fBg_6Vh0z8J8";
- const SB_EMPRESA_ID = "617b91f3-02d8-40aa-af9b-0de0ccd5095e";
- const SB_PUNTO_VENTA_ID = "74523ba6-d1d2-45ef-bfd4-7599927f81d1";
  const SB_ANIO = 2027;
  const SB_TABLE = "cuadrantes_estado";
+ const SB_SCOPE_KEY = "gestur_sb_scope_v1";
+ const SB_CENTRO_KEY = "gestur_sb_centro_v1";
+ // Contexto de la sesión: empresa, centro y rol del usuario (se lee de la base al iniciar sesión)
+ let sbCtx = null;
 
  const sb = (window.supabase && typeof window.supabase.createClient === "function")
  ? window.supabase.createClient(SB_URL, SB_KEY)
@@ -8033,7 +8036,7 @@ renderVariablesSubmissionStatus(cycle);
  pill = document.createElement("div");
  pill.id = "sbStatusPill";
  pill.className = "fixed bottom-3 left-3 z-[9000] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border shadow-sm bg-white";
- pill.innerHTML = '<span id="sbStatusText"></span><button type="button" id="sbLogoutBtn" class="underline text-slate-600 hover:text-slate-900 cursor-pointer">Cerrar sesión</button>';
+ pill.innerHTML = '<span id="sbStatusText"></span><button type="button" id="sbSwitchBtn" class="hidden underline text-slate-600 hover:text-slate-900 cursor-pointer">Cambiar centro</button><button type="button" id="sbLogoutBtn" class="underline text-slate-600 hover:text-slate-900 cursor-pointer">Cerrar sesión</button>';
  document.body.appendChild(pill);
  document.getElementById("sbLogoutBtn").addEventListener("click", async () => {
  sbReady = false;
@@ -8041,7 +8044,18 @@ renderVariablesSubmissionStatus(cycle);
  try { await sb.auth.signOut(); } catch (e) {}
  sbRowId = null;
  sbUpdatedAt = null;
+ sbCtx = null;
  sbShowLogin();
+ });
+ document.getElementById("sbSwitchBtn").addEventListener("click", async () => {
+ if (!sbCtx) return;
+ clearTimeout(sbPushTimer);
+ if (sbReady) { try { await sbPush(); } catch (e) {} }
+ sbReady = false;
+ sbRowId = null;
+ sbUpdatedAt = null;
+ try { localStorage.removeItem(SB_CENTRO_KEY + ":" + sbCtx.userId); } catch (e) {}
+ sbStart(sbCtx.user, true);
  });
  }
  const tones = {
@@ -8106,41 +8120,169 @@ renderVariablesSubmissionStatus(cycle);
  async function sbFetchRow() {
  const { data, error } = await sb.from(SB_TABLE)
  .select("id, datos_cuadrante_json, updated_at")
- .eq("empresa_id", SB_EMPRESA_ID)
- .eq("punto_venta_id", SB_PUNTO_VENTA_ID)
+ .eq("empresa_id", sbCtx.empresaId)
+ .eq("punto_venta_id", sbCtx.puntoVentaId)
  .eq("anio", SB_ANIO)
  .maybeSingle();
  if (error) throw error;
  return data;
  }
 
+ function sbBlankState() {
+ const base = createInitialState();
+ return {
+ ...base,
+ workers: [],
+ overrides: [],
+ variableEntries: [],
+ variableSubmissions: [],
+ lockedPeriods: {},
+ lastBackupAt: "",
+ lastBackupFilename: ""
+ };
+ }
+
+ function sbUseState(next) {
+ state = next;
+ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+ clearWeeklyAssignmentCache();
+ renderAll();
+ }
+
+ // Devuelve true si hay que subir el estado a la nube tras aplicar la fila
  function sbApplyRow(row) {
  sbRowId = row.id;
  sbUpdatedAt = row.updated_at;
  const incoming = row.datos_cuadrante_json;
  if (incoming && Array.isArray(incoming.workers) && incoming.workers.length) {
  applyIncomingStateFromMaster(incoming, masterRevision);
+ return false;
  }
+ if (incoming && Array.isArray(incoming.workers)) {
+ // plantilla vacía guardada a propósito
+ applyIncomingStateFromMaster(incoming, masterRevision);
+ return false;
+ }
+ // empresa nueva: fila creada por el alta, sin datos de la app todavía
+ sbUseState(sbBlankState());
+ return true;
  }
 
- async function sbStart(user) {
+ function sbShowCenterPicker(centros) {
+ return new Promise((resolve) => {
+ const old = document.getElementById("sbCenterOverlay");
+ if (old) old.remove();
+ const ov = document.createElement("div");
+ ov.id = "sbCenterOverlay";
+ ov.className = "fixed inset-0 z-[10001] bg-slate-900/95 flex items-center justify-center p-4";
+ const box = document.createElement("div");
+ box.className = "w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-3";
+ const h = document.createElement("h2");
+ h.className = "text-lg font-extrabold text-slate-900";
+ h.textContent = "Elige un centro";
+ box.appendChild(h);
+ centros.forEach((c) => {
+ const b = document.createElement("button");
+ b.type = "button";
+ b.className = "w-full text-left px-4 py-3 rounded-xl border border-slate-300 text-sm font-bold hover:bg-slate-50 cursor-pointer";
+ b.textContent = c.nombre;
+ b.addEventListener("click", () => { ov.remove(); resolve(c); });
+ box.appendChild(b);
+ });
+ ov.appendChild(box);
+ document.body.appendChild(ov);
+ });
+ }
+
+ // Lee de la base a qué empresa y centros tiene acceso el usuario
+ async function sbLoadContext(user, forcePick) {
+ const acc = await sb.from("usuarios_accesos")
+ .select("empresa_id, rol, centros_permitidos_ids, permisos_extra, nombre_visible")
+ .eq("user_id", user.id)
+ .eq("activo", true);
+ if (acc.error) throw acc.error;
+ if (!acc.data || !acc.data.length) {
+ { const e = new Error("Tu usuario no tiene ninguna empresa asignada. Pide acceso al administrador."); e.sbAccess = true; throw e; }
+ }
+ const access = acc.data[0];
+ const emp = await sb.from("empresas")
+ .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa")
+ .eq("id", access.empresa_id)
+ .maybeSingle();
+ if (emp.error) throw emp.error;
+ if (!emp.data) { const e = new Error("No se encontró la empresa de tu usuario."); e.sbAccess = true; throw e; }
+ if (emp.data.activa === false) { const e = new Error("La empresa está desactivada. Contacta con el administrador."); e.sbAccess = true; throw e; }
+ const pv = await sb.from("puntos_venta")
+ .select("id, nombre, codigo_corto")
+ .eq("empresa_id", access.empresa_id)
+ .eq("activo", true);
+ if (pv.error) throw pv.error;
+ let centros = pv.data || [];
+ if (Array.isArray(access.centros_permitidos_ids)) {
+ centros = centros.filter((c) => access.centros_permitidos_ids.indexOf(c.id) !== -1);
+ }
+ if (!centros.length) { const e = new Error("No tienes ningún centro asignado en tu empresa."); e.sbAccess = true; throw e; }
+ let centro = null;
+ const centroKey = SB_CENTRO_KEY + ":" + user.id;
+ if (centros.length === 1) {
+ centro = centros[0];
+ } else {
+ let saved = null;
+ try { saved = localStorage.getItem(centroKey); } catch (e) {}
+ centro = forcePick ? null : centros.find((c) => c.id === saved) || null;
+ if (!centro) {
+ centro = await sbShowCenterPicker(centros);
+ try { localStorage.setItem(centroKey, centro.id); } catch (e) {}
+ }
+ }
+ return {
+ user,
+ userId: user.id,
+ empresaId: access.empresa_id,
+ empresaNombre: emp.data.nombre,
+ plan: emp.data.plan_suscripcion,
+ maxCentros: emp.data.max_centros,
+ configGlobal: emp.data.config_global_json || {},
+ rol: access.rol,
+ permisosExtra: access.permisos_extra || {},
+ puntoVentaId: centro.id,
+ centroNombre: centro.nombre,
+ numCentros: centros.length
+ };
+ }
+
+ async function sbStart(user, forcePick) {
  sbSetStatus("Cargando datos...", "info");
  try {
+ sbCtx = await sbLoadContext(user, forcePick);
+ // Evita mezclar datos locales de otra empresa o centro en este navegador
+ const scope = sbCtx.empresaId + "|" + sbCtx.puntoVentaId + "|" + SB_ANIO;
+ let storedScope = null;
+ try { storedScope = localStorage.getItem(SB_SCOPE_KEY); } catch (e) {}
+ const sameScope = storedScope === scope;
  const row = await sbFetchRow();
+ let needsPush = false;
  if (row) {
- sbApplyRow(row);
+ needsPush = sbApplyRow(row);
  sbReady = true;
  } else {
+ if (!sameScope) sbUseState(sbBlankState());
  sbReady = true;
- await sbPush();
+ needsPush = true;
  }
+ try { localStorage.setItem(SB_SCOPE_KEY, scope); } catch (e) {}
+ if (needsPush) await sbPush();
  const ov = document.getElementById("sbLoginOverlay");
  if (ov) ov.remove();
- sbSetStatus("Conectado" + (user && user.email ? " • " + user.email : ""), "ok");
+ sbSetStatus("Conectado • " + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
+ const sw = document.getElementById("sbSwitchBtn");
+ if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
  } catch (err) {
  console.error("Error cargando desde Supabase:", err);
  sbReady = false;
- sbShowLogin("No se pudieron cargar los datos: " + (err && err.message ? err.message : err));
+ sbCtx = null;
+ if (err && err.sbAccess) { try { await sb.auth.signOut(); } catch (e) {} }
+ sbShowLogin("No se pudo entrar: " + (err && err.message ? err.message : err));
  }
  }
 
@@ -8177,7 +8319,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  async function sbPush() {
- if (!sb || !sbReady || sbConflictOpen) return;
+ if (!sb || !sbReady || sbConflictOpen || !sbCtx) return;
  if (sbPushing) { sbPendingPush = true; return; }
  sbPushing = true;
  try {
@@ -8196,8 +8338,8 @@ renderVariablesSubmissionStatus(cycle);
  } else {
  const res = await sb.from(SB_TABLE)
  .insert({
- empresa_id: SB_EMPRESA_ID,
- punto_venta_id: SB_PUNTO_VENTA_ID,
+ empresa_id: sbCtx.empresaId,
+ punto_venta_id: sbCtx.puntoVentaId,
  anio: SB_ANIO,
  datos_cuadrante_json: snapshot
  })
@@ -8216,7 +8358,7 @@ renderVariablesSubmissionStatus(cycle);
  await sbHandleConflict();
  return;
  }
- sbSetStatus("Guardado en la nube", "ok");
+ sbSetStatus("Guardado en la nube • " + (sbCtx ? sbCtx.empresaNombre + " — " + sbCtx.centroNombre : ""), "ok");
  } catch (err) {
  console.error("Error guardando en Supabase:", err);
  sbSetStatus("Error al guardar en la nube", "err");

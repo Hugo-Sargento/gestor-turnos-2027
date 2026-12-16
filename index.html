@@ -3,7 +3,8 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Gestor de Turnos y Cuadrante Operativo (2027)</title>
+ <title>GesTur</title>
+ <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231E3A8A'/><text x='46' y='67' font-family='Arial, sans-serif' font-size='48' font-weight='bold' fill='white' text-anchor='middle'>GT</text><circle cx='80' cy='24' r='10' fill='%2310B981'/></svg>">
  <script src="https://cdn.tailwindcss.com"></script>
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +37,6 @@
  display: none;
  }
 
- /* Modo impresión PDF Mensual */
  body.printing-monthly-pdf .no-print,
  body.printing-monthly-pdf #toastBanner,
  body.printing-monthly-pdf #overrideModal,
@@ -139,7 +139,6 @@
  padding: 0 !important;
  }
 
- /* Modo impresión Informe Individual / Anual */
  body.printing-single-report > #app,
  body.printing-single-report > #toastBanner,
  body.printing-single-report > #overrideModal,
@@ -257,7 +256,7 @@
  display: table-header-group;
  }
  }
- 
+
  @page a4-portrait-report {
  size: A4 portrait;
  margin: 7mm;
@@ -314,27 +313,30 @@
  height: 116px !important;
  padding: 7px 9px !important;
  }
-</style>
+ </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
  <div id="app" class="min-h-screen flex flex-col">
- <!-- Barra superior de navegación y control -->
  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
- <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+ <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
  <div class="flex items-center gap-3">
- <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
- 27
+ <div class="w-10 h-10 rounded-xl bg-[#1E3A8A] flex items-center justify-center shrink-0 shadow-sm">
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-full h-full rounded-xl">
+ <rect width="100" height="100" rx="22" fill="#1E3A8A"/>
+ <text x="46" y="67" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="white" text-anchor="middle">GT</text>
+ <circle cx="80" cy="24" r="10" fill="#10B981"/>
+ </svg>
  </div>
  <div>
  <div class="flex items-center gap-2 flex-wrap">
  <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
- Gestor de Turnos y Cuadrante Operativo (2027)
+ GesTur
  </h1>
  <span id="headerVersionBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
- v2027.8-v25.0.0
+ v2027.8-v25.0.7
  </span>
  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
- LB3/LB4 rot. semanal • FT flexible desde marzo • V y F protegidos
+ Multi-Departamento • Puntos de Venta • Roles y Permisos
  </span>
  </div>
  <p class="text-xs text-slate-500">
@@ -343,7 +345,6 @@
  </div>
  </div>
 
- <!-- Controles principales -->
  <div class="flex flex-wrap items-center gap-2">
  <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1.5 rounded-lg">
  <span>Año:</span>
@@ -383,54 +384,47 @@
  </div>
  </div>
 
- <!-- Pestañas de navegación -->
  <div class="max-w-[1600px] mx-auto px-4 sm:px-6 border-t border-slate-100 flex items-center gap-1 overflow-x-auto">
- <button data-tab="quadrant" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap cursor-pointer">
+ <button data-tab="quadrant" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap cursor-pointer">
  Cuadrante
  </button>
- <button data-tab="roster" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
+ <button data-tab="roster" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
  Ficha de empleados
  </button>
- <button data-tab="overrides" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+ <button data-tab="overrides" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
  <span>Cambios</span>
  <span id="overridesCountBadge" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0</span>
  </button>
- <button data-tab="variables" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+ <button data-tab="variables" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
  <span>Variables y Nómina</span>
  <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">16→15</span>
  </button>
- <button data-tab="settings" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
+ <button data-tab="settings" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer">
  Configuración/Exportación
  </button>
- <button data-tab="vacations" type="button" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+ <button data-tab="vacations" type="button" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap cursor-pointer flex items-center gap-1.5">
  <span>Reparto de vacaciones</span>
  <span id="vacationsPendingBadge" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">0 d</span>
  </button>
  </div>
  </header>
 
- <!-- Notificación tipo toast no bloqueante -->
  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center justify-between gap-3">
  <span id="toastMessage"></span>
  <button id="toastClose" type="button" class="text-slate-400 hover:text-white font-bold cursor-pointer">✕</button>
  </div>
 
- <!-- Contenido principal -->
- <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-
- <!-- =====================================================================
+ <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-3 space-y-4">
+<!-- =====================================================================
  PESTAÑA 1: CUADRANTE
  ===================================================================== -->
  <section id="tab-quadrant" class="tab-panel space-y-5">
- <!-- 1. Filtros por mes y selector de día (sin botones duplicados de Informes y PDF Mensual) -->
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 no-print">
  <div class="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
  <button id="prevMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer" title="Mes anterior">
  ◀
  </button>
- <div id="monthSelectorBar" class="flex items-center gap-1.5">
- <!-- Meses generados por JS -->
- </div>
+ <div id="monthSelectorBar" class="flex items-center gap-1.5"></div>
  <button id="nextMonthBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 cursor-pointer" title="Mes siguiente">
  ▶
  </button>
@@ -438,33 +432,31 @@
 
  <div class="flex flex-wrap items-center gap-2 text-xs">
  <span class="text-slate-500 font-medium">Día inspección:</span>
- <select id="inspectDaySelect" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:outline-none">
- <!-- Días generados por JS -->
- </select>
+ <select id="inspectDaySelect" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-semibold text-slate-800 focus:outline-none"></select>
  <button id="unifiedMonthActionBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 font-bold transition cursor-pointer" title="Abre la preparación de PDF Mensual">
  PDF Mensual
  </button>
  <span class="hidden sm:inline text-slate-300">|</span>
- <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">M</span>
+ <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">M / M6-M8 / T2-T4</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-sky-50 text-sky-800 font-semibold border border-sky-200">LB3 / LB4</span>
+ <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-teal-50 text-teal-800 font-semibold border border-teal-200">BP-M / BP-T</span>
+ <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800 text-white font-semibold">N / Nc3-Nc5</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-violet-50 text-violet-800 font-semibold border border-violet-200">FT</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-orange-50 text-orange-800 font-semibold border border-orange-200">TP</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-50 text-amber-800 font-semibold border border-amber-200">D</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-yellow-100 text-yellow-950 font-bold border border-yellow-300">V</span>
- <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-100 text-amber-950 font-bold border border-amber-400" title="Día festivo de calendario (3.ª etapa)">Fest. Cal.</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-50 text-rose-800 font-semibold border border-rose-200">F</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-purple-50 text-purple-800 font-semibold border border-purple-200">B</span>
  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 text-slate-500 font-medium border border-slate-200">—</span>
  </div>
  </div>
 
- <!-- 2. Rejilla del Cuadrante -->
  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
  <div id="monthlyPdfPrintHeader">
  <div class="flex items-baseline justify-between gap-4">
  <div>
  <div id="pdfHeaderTitle" class="text-sm font-extrabold text-slate-900">Cuadrante Mensual</div>
- <div id="pdfHeaderSubtitle" class="text-[11px] text-slate-600">12 trabajadores • Cobertura diaria + recuento mensual (Trab, TP, D, V, F, B)</div>
+ <div id="pdfHeaderSubtitle" class="text-[11px] text-slate-600">Cobertura diaria + recuento mensual (Trab, TP, D, V, F, B)</div>
  </div>
  <div id="pdfHeaderMeta" class="text-[10px] font-semibold text-slate-600 text-right">
  Formato horizontal sin recortes
@@ -498,15 +490,12 @@
  </div>
  </div>
 
- <div id="quadrantGridWrapper" class="grid-scroll overflow-x-auto">
- <!-- Tabla generada dinámicamente -->
- </div>
+ <div id="quadrantGridWrapper" class="grid-scroll overflow-x-auto"></div>
  </div>
 
- <!-- 3. Alertas operativas del mes activo (debajo del cuadrante mensual) -->
- <div id="operationalAlertsBanner" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print">
- <!-- Generado dinámicamente -->
- </div>
+ <div id="monthlyFullBreakdownPanel" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 no-print"></div>
+
+ <div id="operationalAlertsBanner" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm no-print"></div>
  </section>
 
  <!-- =====================================================================
@@ -536,7 +525,7 @@
  <th class="py-3 px-2.5 font-semibold sticky left-[52px] z-20 bg-slate-100 border-r border-slate-200 w-[112px] min-w-[112px]">1º Alias</th>
  <th class="py-3 px-2.5 font-semibold">2º Nombre</th>
  <th class="py-3 px-2.5 font-semibold">3º Tipo de contrato</th>
- <th class="py-3 px-2.5 font-semibold">4º Área</th>
+ <th class="py-3 px-2.5 font-semibold">4º Punto de venta / Área</th>
  <th class="py-3 px-2.5 font-semibold">5º Régimen de descanso</th>
  <th class="py-3 px-2.5 font-semibold">6º Turno base</th>
  <th class="py-3 px-2.5 font-semibold">7º Fechas ancla</th>
@@ -548,9 +537,7 @@
  <th class="py-3 px-2.5 font-semibold text-center">13º Quitar</th>
  </tr>
  </thead>
- <tbody id="rosterTableBody" class="divide-y divide-slate-200">
- <!-- Filas generadas por JS -->
- </tbody>
+ <tbody id="rosterTableBody" class="divide-y divide-slate-200"></tbody>
  </table>
  </div>
  </div>
@@ -593,14 +580,11 @@
  <th class="py-3 px-4 font-semibold text-right">Acciones</th>
  </tr>
  </thead>
- <tbody id="overridesTableBody" class="divide-y divide-slate-200">
- <!-- Filas generadas por JS -->
- </tbody>
+ <tbody id="overridesTableBody" class="divide-y divide-slate-200"></tbody>
  </table>
  </div>
  </div>
  </section>
-
  <!-- =====================================================================
  PESTAÑA 4: VARIABLES Y NÓMINA (CICLO 16 AL 15)
  ===================================================================== -->
@@ -616,6 +600,7 @@
  <p class="text-xs sm:text-sm text-slate-600" id="periodRangeSummary">
  Liquidación mensual del periodo del 16 del mes anterior al 15 del mes seleccionado.
  </p>
+ <p id="variablesSubmissionMeta" class="text-xs font-semibold text-indigo-900"></p>
  </div>
 
  <div class="flex flex-wrap items-center gap-2.5 no-print">
@@ -644,10 +629,13 @@
  <button id="exportLiquidationCsvBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer">
  Exportar Resumen CSV
  </button>
+
+ <button id="submitVariablesBatchBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-700 text-white hover:bg-indigo-800 transition cursor-pointer">
+ Enviar Variables 16→15
+ </button>
  </div>
  </div>
 
- <!-- KPIs del tramo 16->15 -->
  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Horas Trabajadas (Tramo)</span>
@@ -676,7 +664,6 @@
  </div>
  </div>
 
- <!-- Tabla consolidada por trabajador + tope anual de horas extras -->
  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
  <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
  <div>
@@ -705,14 +692,11 @@
  <th class="py-3 px-3 font-semibold">Tope Anual Horas Extras</th>
  </tr>
  </thead>
- <tbody id="payrollSummaryTableBody" class="divide-y divide-slate-200">
- <!-- Filas generadas por JS -->
- </tbody>
+ <tbody id="payrollSummaryTableBody" class="divide-y divide-slate-200"></tbody>
  </table>
  </div>
  </div>
 
- <!-- Formulario de alta/edición de variables + tabla del tramo -->
  <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
  <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
  <div>
@@ -802,20 +786,61 @@
  <th class="py-2.5 px-3 font-semibold text-right">Acciones</th>
  </tr>
  </thead>
- <tbody id="variableEntriesTableBody" class="divide-y divide-slate-200">
- <!-- Filas generadas por JS -->
- </tbody>
+ <tbody id="variableEntriesTableBody" class="divide-y divide-slate-200"></tbody>
  </table>
  </div>
  </div>
  </div>
  </section>
 
- <!-- =====================================================================
+<!-- =====================================================================
  PESTAÑA 5: CONFIGURACIÓN / EXPORTACIÓN
  ===================================================================== -->
  <section id="tab-settings" class="tab-panel hidden space-y-5">
  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+<!-- Gestión de Puntos de Venta y Códigos de Turno -->
+ <div id="deptPosShiftManagerCard" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Puntos de Venta y Catálogo de Turnos</h2>
+ <p class="text-xs text-slate-500">
+ Añade o ajusta puntos de venta (<em>Desayunador</em>, <em>Lobby Bar</em>, <em>Bar Piscina</em>, <em>Food Truck</em>, etc.) y códigos de turno con sus horas nocturnas y turno partido.
+ </p>
+ </div>
+ <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+ Sincronizado con Ficha y Cuadrante
+ </span>
+ </div>
+
+ <div class="grid grid-cols-1 xl:grid-cols-2 gap-5 text-xs">
+ <!-- Puntos de Venta -->
+ <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-3">
+ <div class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Puntos de Venta por Departamento</div>
+ <form id="addPosForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+ <input id="newPosNameInput" type="text" required placeholder="Nombre POS (ej. Terraza)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+ <select id="newPosDeptSelect" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold"></select>
+ <button type="submit" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">
+ + Añadir POS
+ </button>
+ </form>
+ <div id="posManagerList" class="space-y-1.5 max-h-56 overflow-y-auto grid-scroll"></div>
+ </div>
+
+ <!-- Códigos de Turno -->
+ <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-3">
+ <div class="font-bold text-slate-800 uppercase tracking-wider text-[11px]">Catálogo de Códigos de Turno</div>
+ <form id="addShiftCodeForm" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+ <input id="newShiftCodeInput" type="text" required maxlength="8" placeholder="Código (TP2)" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold uppercase" />
+ <input id="newShiftScheduleInput" type="text" placeholder="Horario (08-12/17-21)" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+ <input id="newShiftNoctInput" type="number" step="0.25" min="0" max="12" value="0" placeholder="Noct. h" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" title="Horas nocturnas por defecto" />
+ <button type="submit" class="px-2.5 py-1.5 rounded-lg font-bold bg-indigo-700 text-white hover:bg-indigo-800 transition cursor-pointer">
+ + Turno
+ </button>
+ </form>
+ <div id="shiftCodesManagerList" class="space-y-1.5 max-h-56 overflow-y-auto grid-scroll"></div>
+ </div>
+ </div>
+ </div>
  <!-- Parámetros operativos por punto de venta -->
  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
  <div class="flex items-center justify-between gap-2">
@@ -894,6 +919,7 @@
  </label>
  <input id="cfgProtectVF" type="checkbox" class="w-4 h-4 accent-slate-900 cursor-pointer" />
  </div>
+
  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
  <div class="font-bold text-slate-800">Política Food Truck y Rotación Año 2 (editable)</div>
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1009,7 +1035,7 @@
  </div>
  </div>
 
- <!-- Fechas activas / tramos por trabajador (fuera de Plantilla) -->
+ <!-- Fechas activas / tramos por trabajador -->
  <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
  <div>
@@ -1028,26 +1054,24 @@
  <thead>
  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
  <th class="py-2.5 px-3 font-semibold">Trabajador</th>
- <th class="py-2.5 px-3 font-semibold">Área</th>
+ <th class="py-2.5 px-3 font-semibold">Punto de venta / Área</th>
  <th class="py-2.5 px-3 font-semibold">Fechas Activas / Tramos</th>
  <th class="py-2.5 px-3 font-semibold">Prejubilación / Días sueltos desde</th>
  <th class="py-2.5 px-3 font-semibold">Baja definitiva desde</th>
  </tr>
  </thead>
- <tbody id="activeRangesConfigBody" class="divide-y divide-slate-200">
- <!-- Filas generadas por JS -->
- </tbody>
+ <tbody id="activeRangesConfigBody" class="divide-y divide-slate-200"></tbody>
  </table>
  </div>
  </div>
 
- <!-- 14 campos editables de festivos por año (Etapa 3) -->
+ <!-- 14 campos editables de festivos por año -->
  <div id="annualHolidays14Panel" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
  <div>
  <h2 class="text-base font-bold text-slate-900">Festivos Anuales (14 Campos Editables por Año)</h2>
  <p class="text-xs text-slate-500">
- Se marcan con color ámbar diferenciado en el día del mes/semana sin sobrescribir el turno operativo con (F). En fecha festiva: los 12 códigos positivos (M, LB3, LB4, FT, TP, D, V, F, DR, FAA, VAA, RAA) suman +1 y Baja (B) resta -1 del cupo de 14 festivos.
+ Se marcan con color ámbar diferenciado en el día del mes/semana sin sobrescribir el turno operativo con (F). En fecha festiva: los códigos positivos suman +1 y Baja (B) resta -1 del cupo de 14 festivos.
  </p>
  </div>
  <span id="holidaysYearBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-200 text-rose-950 border border-rose-300 shrink-0">
@@ -1067,7 +1091,7 @@
  Versión y Recordatorio de Respaldo JSON
  </span>
  <span id="buildVersionBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white">
- v2027.8-v25.0.0
+ v2027.8-v25.0.7
  </span>
  </div>
  <p id="lastBackupStatusText" class="text-xs text-amber-950 mt-1 font-medium">
@@ -1085,7 +1109,7 @@
  </div>
 
  <ul class="text-xs text-amber-950 space-y-1 list-disc pl-5">
- <li><strong>Antes de reemplazar <code>gestor-turnos-2027.html</code>:</strong> descarga siempre una copia <strong>JSON</strong> actualizada para conservar tus cambios puntuales, variables (16→15), regímenes y ajustes.</li>
+ <li><strong>Antes de reemplazar <code>index.html</code>:</strong> descarga siempre una copia <strong>JSON</strong> actualizada para conservar tus cambios puntuales, variables (16→15), regímenes y ajustes.</li>
  <li><strong>Al abrir la nueva versión o cambiar de equipo:</strong> verifica que los datos carguen y, si cambias de navegador o limpias caché, usa <strong>Importar Respaldo JSON</strong>.</li>
  <li><strong>Protección continua:</strong> las vacaciones (<code>V</code>), festivos (<code>F</code>) y el ciclo base se mantienen intactos al restaurar.</li>
  </ul>
@@ -1118,7 +1142,7 @@
  </section>
 
  <!-- =====================================================================
- PESTAÑA 6: REPARTO DE VACACIONES (VINCULADA CON FICHA 10º Y CUADRANTE V)
+ PESTAÑA 6: REPARTO DE VACACIONES
  ===================================================================== -->
  <section id="tab-vacations" class="tab-panel hidden space-y-5">
  <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -1143,7 +1167,6 @@
  </div>
  </div>
 
- <!-- KPIs de Vacaciones y 14 Festivos -->
  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Devengo Total Vacaciones</span>
@@ -1167,11 +1190,17 @@
  </div>
  </div>
 
- <!-- Leyenda de Código de Colores Vinculado (Verano = mismo color que Invierno) -->
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Código de Colores Vinculado (Mes Verano ↔ 14 Festivos Invierno)</h3>
  <span class="text-xs text-slate-500">Cada empleado conserva el mismo color en verano y en sus festivos de invierno</span>
+ </div>
+<div id="vacDeptSummaryCard" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+ <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Balance de Vacaciones y Festivos por Departamento</h3>
+ <span class="text-xs text-slate-500">Devengado vs. asignado (V) y cupo de 14 festivos</span>
+ </div>
+ <div id="vacDeptSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs"></div>
  </div>
  <div class="flex flex-wrap items-center gap-2 text-xs">
  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold bg-emerald-100 text-emerald-950 border border-emerald-300">🟩 Junio (Verde): Vacaciones Jun + Fiestas Nav / Fin de Año / Reyes</span>
@@ -1182,7 +1211,6 @@
  </div>
  </div>
 
- <!-- Matriz Visual Anual de 12 Meses con Colores Vinculados -->
  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
  <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
  <div>
@@ -1200,7 +1228,6 @@
  <div id="vacColorMatrixWrapper" class="overflow-x-auto grid-scroll"></div>
  </div>
 
- <!-- Mapa mensual de concurrencia de vacaciones (Ene - Dic) -->
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
  <h3 class="text-sm font-bold text-slate-900">Mapa Mensual de Concurrencia y Alertas (Ene – Dic)</h3>
@@ -1209,7 +1236,6 @@
  <div id="vacMonthlyHeatmapGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12 gap-2.5"></div>
  </div>
 
- <!-- Tabla de asignación y saldos por trabajador (10º Vacaciones y 11º Festivos por fechas) -->
  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
  <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/70">
  <h3 class="text-sm font-bold text-slate-900">Planificación Individual por Fechas: 10º Vacaciones (V) y 11º Festivos (F / FAA)</h3>
@@ -1244,9 +1270,8 @@
  </section>
 
  </main>
- </div>
 
- <!-- =======================================================================
+ </div><!-- =======================================================================
  MODAL DE CAMBIO PUNTUAL REVERSIBLE
  ======================================================================= -->
  <div id="overrideModal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
@@ -1277,9 +1302,21 @@
  <label class="block text-xs font-semibold text-slate-600 mb-1">Valor Efectivo</label>
  <select id="modalShiftSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
  <option value="M">M (Mañana / Desayunador)</option>
+ <option value="M6">M6 (06:00 - 14:00)</option>
+ <option value="M7">M7 (07:00 - 15:00)</option>
+ <option value="M8">M8 (08:00 - 16:00)</option>
  <option value="T">T (Tarde)</option>
- <option value="LB3">LB3 (Lobby Bar 3)</option>
- <option value="LB4">LB4 (Lobby Bar 4)</option>
+ <option value="T2">T2 (14:00 - 22:00)</option>
+ <option value="T3">T3 (15:00 - 23:00)</option>
+ <option value="T4">T4 (16:00 - 00:00)</option>
+ <option value="N">N (Noche 23:00 - 07:00)</option>
+ <option value="Nc3">Nc3 (Noche Cocina 03:00 - 11:00)</option>
+ <option value="Nc4">Nc4 (Noche Cocina 04:00 - 12:00)</option>
+ <option value="Nc5">Nc5 (Noche Cocina 05:00 - 13:00)</option>
+ <option value="LB3">LB3 (Lobby Bar 15:00 - 23:00)</option>
+ <option value="LB4">LB4 (Lobby Bar 16:00 - 00:00)</option>
+ <option value="BP-M">BP-M (Bar Piscina Mañana)</option>
+ <option value="BP-T">BP-T (Bar Piscina Tarde)</option>
  <option value="FT">FT (Food Truck)</option>
  <option value="TP">TP (Turno Partido)</option>
  <option value="D">D (Descanso)</option>
@@ -1322,7 +1359,7 @@
  </div>
 
  <!-- =======================================================================
- MODAL REPARTO DE DÍAS — ACUERDO DE PREJUBILACIÓN / RELEVO (v25.0.0)
+ MODAL REPARTO DE DÍAS — ACUERDO DE PREJUBILACIÓN / RELEVO
  ======================================================================= -->
  <div id="preRetireWizardModal" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
  <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-xl space-y-4">
@@ -1461,6 +1498,8 @@
  <option value="T">T (Tarde)</option>
  <option value="LB3">LB3 (Lobby Bar 3)</option>
  <option value="LB4">LB4 (Lobby Bar 4)</option>
+ <option value="BP-M">BP-M (Bar Piscina Mañana)</option>
+ <option value="BP-T">BP-T (Bar Piscina Tarde)</option>
  <option value="FT">FT (Food Truck)</option>
  <option value="TP">TP (Turno Partido)</option>
  </select>
@@ -1507,7 +1546,6 @@
  <button id="closeReportsModalBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none cursor-pointer">✕</button>
  </div>
 
- <!-- Filtros del informe -->
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 no-print">
  <div>
  <label for="reportTypeSelect" class="block text-xs font-semibold text-slate-600 mb-1">Tipo de informe</label>
@@ -1522,7 +1560,7 @@
  <div>
  <label for="reportWorkerSelect" class="block text-xs font-semibold text-slate-600 mb-1">Trabajador</label>
  <select id="reportWorkerSelect" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold bg-white text-xs sm:text-sm">
- <option value="ALL">Toda la plantilla (Consolidado)</option>
+ <option value="ALL">Toda la plantilla visible (Consolidado)</option>
  </select>
  </div>
 
@@ -1538,12 +1576,8 @@
  </div>
  </div>
 
- <!-- Vista previa del informe -->
- <div id="reportPreviewScroll" class="flex-1 overflow-y-auto grid-scroll border border-slate-200 rounded-xl p-4 bg-white space-y-4">
- <!-- Renderizado dinámicamente -->
- </div>
+ <div id="reportPreviewScroll" class="flex-1 overflow-y-auto grid-scroll border border-slate-200 rounded-xl p-4 bg-white space-y-4"></div>
 
- <!-- Botonera inferior -->
  <div class="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 no-print">
  <span class="text-xs text-slate-500">Para guardar en PDF, pulsa <strong>Imprimir / Guardar PDF</strong> y elige «Guardar como PDF».</span>
  <div class="flex items-center gap-2 ml-auto">
@@ -1634,7 +1668,6 @@
  ];
  const WEEKDAY_SHORT = ["D", "L", "M", "X", "J", "V", "S"];
 
- // Catálogo unificado y sin duplicados de regímenes de descanso
  const REGIME_CATALOG = [
  { value: "Rotativo 6*2", label: "Rotativo 6*2" },
  { value: "Fijo Lu-Mar", label: "Fijo Lu-Mar" },
@@ -1814,47 +1847,342 @@
  return formatISO(dt);
  }
 
- function createInitialState() {
+ // =====================================================================
+ // BLOQUE 1: DEPARTAMENTOS, PUNTOS DE VENTA, CATÁLOGO DE TURNOS Y ROLES
+ // =====================================================================
+ function createDefaultShiftCatalog() {
+ return [
+ { code: "M7", label: "Mañana 07:00-15:00", schedule: "07:00 - 15:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_REC", "DEPT_COC", "DEPT_SAL", "DEPT_PIS"], posIds: [] },
+ { code: "M8", label: "Mañana 08:00-16:00", schedule: "08:00 - 16:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_REC", "DEPT_SAL", "DEPT_PIS"], posIds: [] },
+ { code: "T3", label: "Tarde 15:00-23:00", schedule: "15:00 - 23:00", paidHours: 8, defaultNocturnalHours: 1, isSplitShift: false, deptIds: ["DEPT_REC", "DEPT_MNT", "DEPT_COC", "DEPT_SAL", "DEPT_PIS"], posIds: [] },
+ { code: "T4", label: "Tarde-Noche 16:00-00:00", schedule: "16:00 - 00:00", paidHours: 8, defaultNocturnalHours: 2, isSplitShift: false, deptIds: ["DEPT_REC", "DEPT_COC", "DEPT_SAL", "DEPT_PIS"], posIds: [] },
+ { code: "N", label: "Noche 23:00-07:00", schedule: "23:00 - 07:00", paidHours: 8, defaultNocturnalHours: 7, isSplitShift: false, deptIds: ["DEPT_REC"], posIds: [] },
+ { code: "M", label: "Mañana 08:00-16:00", schedule: "08:00 - 16:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_MNT", "DEPT_COC", "DEPT_SAL"], posIds: [] },
+ { code: "T2", label: "Tarde 14:00-22:00", schedule: "14:00 - 22:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_MNT"], posIds: [] },
+ { code: "TP", label: "Turno Partido", schedule: "Partido", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: true, deptIds: ["DEPT_COC", "DEPT_SAL", "DEPT_PIS"], posIds: [] },
+ { code: "Nc3", label: "Noche Cocina 03:00-11:00", schedule: "03:00 - 11:00", paidHours: 8, defaultNocturnalHours: 4, isSplitShift: false, deptIds: ["DEPT_COC"], posIds: [] },
+ { code: "Nc4", label: "Noche Cocina 04:00-12:00", schedule: "04:00 - 12:00", paidHours: 8, defaultNocturnalHours: 3, isSplitShift: false, deptIds: ["DEPT_COC"], posIds: [] },
+ { code: "Nc5", label: "Noche Cocina 05:00-13:00", schedule: "05:00 - 13:00", paidHours: 8, defaultNocturnalHours: 2, isSplitShift: false, deptIds: ["DEPT_COC"], posIds: [] },
+ { code: "M6", label: "Mañana 06:00-14:00", schedule: "06:00 - 14:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_DES"] },
+ { code: "LB3", label: "Lobby Bar 15:00-23:00", schedule: "15:00 - 23:00", paidHours: 8, defaultNocturnalHours: 1, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_LB"] },
+ { code: "LB4", label: "Lobby Bar 16:00-00:00", schedule: "16:00 - 00:00", paidHours: 8, defaultNocturnalHours: 2, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_LB"] },
+ { code: "BP-M", label: "Bar Piscina Mañana", schedule: "09:00 - 17:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_BP"] },
+ { code: "BP-T", label: "Bar Piscina Tarde", schedule: "13:00 - 21:00", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_BP"] },
+ { code: "FT", label: "Food Truck", schedule: "Temporada", paidHours: 8, defaultNocturnalHours: 0, isSplitShift: false, deptIds: ["DEPT_SAL"], posIds: ["POS_FT"] }
+ ];
+ }
+
+ function createDefaultSessionUser() {
  return {
- activeYear: 2027,
- activeMonth: 0,
- payrollMonth: 0,
- viewMode: "month",
- quadrantZoom: "auto",
- inspectDate: "2027-01-02",
- lastBackupAt: "",
- lastBackupFilename: "",
- config: {
- minDesayunador: 4,
- objLobbyBar: 2,
- hoursPerShift: 8,
- targetWorkDaysPerYear: 225,
- maxDailyRestAbsences: 4,
- ftStartMonth: 3,
- ftEndMonth: 10,
- protectVF: true,
- ftPolicyMode: "PROPORTIONAL_WINTER",
- nextYearRotationMode: "SHIFT_PLUS_1_MONTH",
- nocturnalHours: {
- LB3: 1,
- LB4: 2,
- M: 0,
- FT: 0,
- TP: 0
- },
- rates: {
- nocturnal: 3.5,
- overtime: 12.5,
- holiday: 15
- },
- salaryIncreasePct: 0,
- nocturnalRecargoPct: 25,
- overtimeMode: "PAY",
- overtimeRecargoPct: 75,
- overtimeRestMinutesPerHour: 105,
- annualOvertimeCap: 80
- },
- workers: [
+ id: "USR_DIRECTOR_1",
+ name: "Dirección",
+ role: "DIRECTOR",
+ departmentIds: ["ALL"],
+ permissions: {
+ manageEmployees: true,
+ manageDeptStructureAndShifts: true,
+ manageSchedulesAndVacations: true,
+ manageVariablesAndSubmitReport: true,
+ canViewAnnualGrossSalary: true,
+ canLockLiquidationPeriod: true
+ }
+ };
+ }
+
+ function canUserViewGrossSalary(currentUser) {
+ if (!currentUser) return true;
+ if (currentUser.role === "DIRECTOR") return true;
+ return Boolean(currentUser.permissions && currentUser.permissions.canViewAnnualGrossSalary);
+ }
+
+ function buildDefaultDepartmentsAndPos(centerId = "CTR_MAIN") {
+ const departments = [
+ { id: "DEPT_REC", centerId, name: "Recepción", shortCode: "REC" },
+ { id: "DEPT_MNT", centerId, name: "Mantenimiento", shortCode: "MNT" },
+ { id: "DEPT_COC", centerId, name: "Cocina", shortCode: "COC" },
+ { id: "DEPT_SAL", centerId, name: "Restaurante/bar", shortCode: "SAL" },
+ { id: "DEPT_PIS", centerId, name: "Pisos/limpieza", shortCode: "PIS" }
+ ];
+
+ const pointsOfSale = [
+ { id: "POS_REC", centerId, departmentId: "DEPT_REC", name: "Recepción", minCoverage: 1 },
+ { id: "POS_MNT", centerId, departmentId: "DEPT_MNT", name: "Mantenimiento", minCoverage: 1 },
+ { id: "POS_COC", centerId, departmentId: "DEPT_COC", name: "Cocina", minCoverage: 1 },
+ { id: "POS_DES", centerId, departmentId: "DEPT_SAL", name: "Desayunador", minCoverage: 4 },
+ { id: "POS_LB", centerId, departmentId: "DEPT_SAL", name: "Lobby Bar", minCoverage: 2 },
+ { id: "POS_BP", centerId, departmentId: "DEPT_SAL", name: "Bar Piscina", minCoverage: 1 },
+ { id: "POS_FT", centerId, departmentId: "DEPT_SAL", name: "Food Truck", minCoverage: 1 },
+ { id: "POS_PIS", centerId, departmentId: "DEPT_PIS", name: "Pisos/limpieza", minCoverage: 1 }
+ ];
+
+ return { departments, pointsOfSale };
+ }
+
+ function migrateLegacyWorkerToHierarchy(worker, fallbackPosId = "POS_DES") {
+ const legacyDept = String(worker.dept || "").toUpperCase();
+ let departmentId = worker.departmentId || "DEPT_SAL";
+ let posId = worker.posId || fallbackPosId;
+
+ if (!worker.departmentId || !worker.posId) {
+ if (legacyDept === "LOBBY BAR") {
+ departmentId = "DEPT_SAL";
+ posId = "POS_LB";
+ } else if (legacyDept === "BAR PISCINA") {
+ departmentId = "DEPT_SAL";
+ posId = "POS_BP";
+ } else if (legacyDept === "FOOD TRUCK") {
+ departmentId = "DEPT_SAL";
+ posId = "POS_FT";
+ } else if (legacyDept === "DESAYUNADOR") {
+ departmentId = "DEPT_SAL";
+ posId = "POS_DES";
+ } else if (legacyDept.includes("RECEPC")) {
+ departmentId = "DEPT_REC";
+ posId = "POS_REC";
+ } else if (legacyDept.includes("MANTEN")) {
+ departmentId = "DEPT_MNT";
+ posId = "POS_MNT";
+ } else if (legacyDept.includes("COCIN")) {
+ departmentId = "DEPT_COC";
+ posId = "POS_COC";
+ } else if (legacyDept.includes("PISO") || legacyDept.includes("LIMPI")) {
+ departmentId = "DEPT_PIS";
+ posId = "POS_PIS";
+ }
+ }
+
+ return {
+ ...worker,
+ departmentId,
+ posId
+ };
+ }
+
+ // =====================================================================
+ // BLOQUE 2: FUNCIONES DE FILTRO POR DEPARTAMENTO / POS Y PERMISOS
+ // =====================================================================
+ function getEffectiveDepartmentFilter() {
+ const user = state.currentUser;
+ if (user && user.role === "DEPARTMENT_HEAD") {
+ const allowed = Array.isArray(user.departmentIds) ? user.departmentIds.filter(id => id && id !== "ALL") : [];
+ if (allowed.length === 1) return allowed[0];
+ if (allowed.length > 1 && allowed.includes(state.activeDepartmentId)) return state.activeDepartmentId;
+ if (allowed.length > 0) return allowed[0];
+ }
+ return state.activeDepartmentId || "ALL";
+ }
+
+ function getFilteredWorkers() {
+ const deptFilter = getEffectiveDepartmentFilter();
+ const posFilter = state.activePosId || "ALL";
+ const allWorkers = Array.isArray(state.workers) ? state.workers : [];
+
+ return allWorkers.filter(w => {
+ const migrated = migrateLegacyWorkerToHierarchy(w, "POS_DES");
+ if (deptFilter !== "ALL" && migrated.departmentId !== deptFilter) return false;
+ if (posFilter !== "ALL" && migrated.posId !== posFilter) return false;
+ return true;
+ });
+ }
+
+ function getDepartmentNameById(deptId) {
+ if (!deptId || deptId === "ALL") return "Todos los departamentos";
+ const found = (state.departments || []).find(d => d.id === deptId);
+ return found ? found.name : deptId;
+ }
+
+ function getPosNameById(posId) {
+ if (!posId || posId === "ALL") return "Todos los puntos de venta";
+ const found = (state.pointsOfSale || []).find(p => p.id === posId);
+ return found ? found.name : posId;
+ }
+
+ function getPosShortBadge(worker) {
+ const migrated = migrateLegacyWorkerToHierarchy(worker, "POS_DES");
+ const map = {
+ POS_DES: "DES",
+ POS_LB: "LB",
+ POS_BP: "BP",
+ POS_FT: "FT",
+ POS_REC: "REC",
+ POS_MNT: "MNT",
+ POS_COC: "COC",
+ POS_PIS: "PIS"
+ };
+ return map[migrated.posId] || (worker.dept === "LOBBY BAR" ? "LB" : "DES");
+ }
+
+ function ensureContextFiltersBar() {
+ if (document.getElementById("gesturContextFiltersBar")) return;
+ const quadrantTab = document.getElementById("tab-quadrant");
+ if (!quadrantTab) return;
+
+ const bar = document.createElement("div");
+ bar.id = "gesturContextFiltersBar";
+ bar.className = "bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm no-print flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs";
+
+ bar.innerHTML = `
+ <div class="flex flex-wrap items-center gap-2.5">
+ <div class="flex items-center gap-1.5">
+ <label for="ctxDeptFilterSelect" class="font-bold text-slate-700">Departamento:</label>
+ <select id="ctxDeptFilterSelect" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 cursor-pointer"></select>
+ </div>
+ <div class="flex items-center gap-1.5">
+ <label for="ctxPosFilterSelect" class="font-bold text-slate-700">Punto de venta:</label>
+ <select id="ctxPosFilterSelect" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900 cursor-pointer"></select>
+ </div>
+ <span id="ctxScopeSummaryBadge" class="px-2.5 py-1 rounded-full font-bold bg-sky-50 text-sky-900 border border-sky-200"></span>
+ </div>
+
+ <div class="flex flex-wrap items-center gap-2.5 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-100">
+ <div class="flex items-center gap-1.5">
+ <label for="ctxRoleSwitcherSelect" class="font-bold text-slate-700">Rol activo:</label>
+ <select id="ctxRoleSwitcherSelect" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 cursor-pointer">
+ <option value="DIRECTOR">Director (Acceso total)</option>
+ <option value="DEPT_SAL">Jefe Dept. Restaurante/bar</option>
+ <option value="DEPT_REC">Jefe Dept. Recepción</option>
+ <option value="DEPT_COC">Jefe Dept. Cocina</option>
+ <option value="DEPT_PIS">Jefe Dept. Pisos/limpieza</option>
+ <option value="DEPT_MNT">Jefe Dept. Mantenimiento</option>
+ </select>
+ </div>
+ <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+ <input type="checkbox" id="ctxCanViewSalaryCheck" class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
+ <span>Ver sueldo bruto anual</span>
+ </label>
+ </div>
+ `;
+
+ quadrantTab.insertBefore(bar, quadrantTab.firstChild);
+
+ document.getElementById("ctxDeptFilterSelect")?.addEventListener("change", (e) => {
+ state.activeDepartmentId = e.target.value;
+ state.activePosId = "ALL";
+ saveState();
+ renderAll();
+ });
+
+ document.getElementById("ctxPosFilterSelect")?.addEventListener("change", (e) => {
+ state.activePosId = e.target.value;
+ saveState();
+ renderAll();
+ });
+
+ document.getElementById("ctxRoleSwitcherSelect")?.addEventListener("change", (e) => {
+ const val = e.target.value;
+ if (val === "DIRECTOR") {
+ state.currentUser = {
+ id: "USR_DIRECTOR_1",
+ name: "Dirección",
+ role: "DIRECTOR",
+ departmentIds: ["ALL"],
+ permissions: {
+ ...state.currentUser?.permissions,
+ canViewAnnualGrossSalary: true,
+ canLockLiquidationPeriod: true
+ }
+ };
+ state.activeDepartmentId = "ALL";
+ state.activePosId = "ALL";
+ } else {
+ const prevSalaryPerm = Boolean(state.currentUser?.permissions?.canViewAnnualGrossSalary);
+ state.currentUser = {
+ id: `USR_JEFE_${val}`,
+ name: `Jefe ${getDepartmentNameById(val)}`,
+ role: "DEPARTMENT_HEAD",
+ departmentIds: [val],
+ permissions: {
+ ...state.currentUser?.permissions,
+ canViewAnnualGrossSalary: prevSalaryPerm,
+ canLockLiquidationPeriod: false
+ }
+ };
+ state.activeDepartmentId = val;
+ state.activePosId = "ALL";
+ }
+ saveState();
+ renderAll();
+ });
+
+ document.getElementById("ctxCanViewSalaryCheck")?.addEventListener("change", (e) => {
+ if (!state.currentUser) state.currentUser = createDefaultSessionUser();
+ if (!state.currentUser.permissions) state.currentUser.permissions = {};
+ state.currentUser.permissions.canViewAnnualGrossSalary = Boolean(e.target.checked);
+ saveState();
+ renderVariablesTab();
+ renderContextFiltersBar();
+ });
+ }
+
+ function renderContextFiltersBar() {
+ ensureContextFiltersBar();
+ const deptSel = document.getElementById("ctxDeptFilterSelect");
+ const posSel = document.getElementById("ctxPosFilterSelect");
+ const roleSel = document.getElementById("ctxRoleSwitcherSelect");
+ const salCheck = document.getElementById("ctxCanViewSalaryCheck");
+ const badge = document.getElementById("ctxScopeSummaryBadge");
+ if (!deptSel || !posSel) return;
+
+ const isDirector = !state.currentUser || state.currentUser.role === "DIRECTOR";
+ const effectiveDept = getEffectiveDepartmentFilter();
+
+ deptSel.innerHTML = "";
+ if (isDirector) {
+ const optAll = document.createElement("option");
+ optAll.value = "ALL";
+ optAll.textContent = "Todos los departamentos";
+ if (effectiveDept === "ALL") optAll.selected = true;
+ deptSel.appendChild(optAll);
+ }
+
+ (state.departments || []).forEach(d => {
+ if (!isDirector && Array.isArray(state.currentUser.departmentIds) && !state.currentUser.departmentIds.includes(d.id)) {
+ return;
+ }
+ const opt = document.createElement("option");
+ opt.value = d.id;
+ opt.textContent = d.name;
+ if (effectiveDept === d.id) opt.selected = true;
+ deptSel.appendChild(opt);
+ });
+ deptSel.disabled = !isDirector;
+
+ posSel.innerHTML = "";
+ const optPosAll = document.createElement("option");
+ optPosAll.value = "ALL";
+ optPosAll.textContent = "Todos los puntos de venta";
+ if ((state.activePosId || "ALL") === "ALL") optPosAll.selected = true;
+ posSel.appendChild(optPosAll);
+
+ (state.pointsOfSale || [])
+ .filter(p => effectiveDept === "ALL" || p.departmentId === effectiveDept)
+ .forEach(p => {
+ const opt = document.createElement("option");
+ opt.value = p.id;
+ opt.textContent = p.name;
+ if (state.activePosId === p.id) opt.selected = true;
+ posSel.appendChild(opt);
+ });
+
+ if (roleSel) {
+ roleSel.value = isDirector ? "DIRECTOR" : effectiveDept;
+ }
+
+ const canSeeSalary = canUserViewGrossSalary(state.currentUser);
+ if (salCheck) {
+ salCheck.checked = canSeeSalary;
+ salCheck.disabled = !isDirector;
+ }
+
+ if (badge) {
+ const visibleCount = getFilteredWorkers().length;
+ badge.textContent = `${getDepartmentNameById(effectiveDept)} • ${getPosNameById(state.activePosId || "ALL")} (${visibleCount} emp.)`;
+ }
+ }
+
+ function createInitialState() {
+ const { departments, pointsOfSale } = buildDefaultDepartmentsAndPos("CTR_MAIN");
+ const initialWorkers = [
  {
  id: "PILI",
  alias: "PILI",
@@ -2146,7 +2474,54 @@
  festEnd: "",
  notes: "Food Truck temporada Mar–Oct (Gris Nov–Feb inactivo) • Vacaciones proporcionales / liquidación editable"
  }
- ],
+ ].map(w => migrateLegacyWorkerToHierarchy(w, "POS_DES"));
+
+ return {
+ activeYear: 2027,
+ activeMonth: 0,
+ payrollMonth: 0,
+ viewMode: "month",
+ quadrantZoom: "auto",
+ inspectDate: "2027-01-02",
+ lastBackupAt: "",
+ lastBackupFilename: "",
+ activeDepartmentId: "ALL",
+ activePosId: "ALL",
+ departments,
+ pointsOfSale,
+ shiftCodes: createDefaultShiftCatalog(),
+ currentUser: createDefaultSessionUser(),
+ config: {
+ minDesayunador: 4,
+ objLobbyBar: 2,
+ hoursPerShift: 8,
+ targetWorkDaysPerYear: 225,
+ maxDailyRestAbsences: 4,
+ ftStartMonth: 3,
+ ftEndMonth: 10,
+ protectVF: true,
+ ftPolicyMode: "PROPORTIONAL_WINTER",
+ nextYearRotationMode: "SHIFT_PLUS_1_MONTH",
+ nocturnalHours: {
+ LB3: 1,
+ LB4: 2,
+ M: 0,
+ FT: 0,
+ TP: 0
+ },
+ rates: {
+ nocturnal: 3.5,
+ overtime: 12.5,
+ holiday: 15
+ },
+ salaryIncreasePct: 0,
+ nocturnalRecargoPct: 25,
+ overtimeMode: "PAY",
+ overtimeRecargoPct: 75,
+ overtimeRestMinutesPerHour: 105,
+ annualOvertimeCap: 80
+ },
+ workers: initialWorkers,
  overrides: [],
  variableEntries: [],
  lockedPeriods: {},
@@ -2159,8 +2534,7 @@
  }
  };
  }
-
- const _weeklyFtCache = new Map();
+const _weeklyFtCache = new Map();
 
  function clearWeeklyAssignmentCache() {
  _weeklyFtCache.clear();
@@ -2206,11 +2580,13 @@
  const activeFrom = w.activeFrom || fb.activeFrom || "2027-01-01";
  const activeTo = w.activeTo || fb.activeTo || "2027-12-31";
  const defaultRanges = `${formatDisplayDateES(activeFrom)} - ${formatDisplayDateES(activeTo)}`;
- return {
+ const normalized = {
  id: w.id || w.alias || `TRAB_${i + 1}`,
  alias: w.alias || w.id || `TRAB_${i + 1}`,
  name: w.name || w.alias || `Trabajador ${i + 1}`,
- dept: ["DESAYUNADOR", "LOBBY BAR", "FOOD TRUCK", "OTROS"].includes(w.dept) ? w.dept : "DESAYUNADOR",
+ dept: w.dept || fb.dept || "DESAYUNADOR",
+ departmentId: w.departmentId || fb.departmentId || "",
+ posId: w.posId || fb.posId || "",
  regime: canonicalizeRegimeValue(w.regime, fb.regime || "Rotativo 6*2"),
  contractStatus: (w.contractStatus || fb.contractStatus || "INDEFINIDO"),
  baseShift: w.baseShift || fb.baseShift || "M",
@@ -2243,10 +2619,6 @@
  preRetireDurationYears: Number(w.preRetireDurationYears) > 0 ? Number(w.preRetireDurationYears) : (Number(fb.preRetireDurationYears) || 3),
  preRetirePctJornada: Number(w.preRetirePctJornada) > 0 ? Number(w.preRetirePctJornada) : (Number(fb.preRetirePctJornada) || 50),
  preRetireConsecutiveFirstDays: Number(w.preRetireConsecutiveFirstDays) > 0 ? Number(w.preRetireConsecutiveFirstDays) : (Number(fb.preRetireConsecutiveFirstDays) || 20),
- preRetireEntryAge: Number(w.preRetireEntryAge) > 0 ? Number(w.preRetireEntryAge) : (Number(fb.preRetireEntryAge) || 62),
- preRetireDurationYears: Number(w.preRetireDurationYears) > 0 ? Number(w.preRetireDurationYears) : (Number(fb.preRetireDurationYears) || 3),
- preRetirePctJornada: Number(w.preRetirePctJornada) > 0 ? Number(w.preRetirePctJornada) : (Number(fb.preRetirePctJornada) || 50),
- preRetireConsecutiveFirstDays: Number(w.preRetireConsecutiveFirstDays) > 0 ? Number(w.preRetireConsecutiveFirstDays) : (Number(fb.preRetireConsecutiveFirstDays) || 20),
  preRetireDistMode: typeof w.preRetireDistMode === "string" ? w.preRetireDistMode : (fb.preRetireDistMode || ""),
  preRetireRestRule: typeof w.preRetireRestRule === "string" ? w.preRetireRestRule : (fb.preRetireRestRule || ""),
  preRetireShift: typeof w.preRetireShift === "string" ? w.preRetireShift : (fb.preRetireShift || ""),
@@ -2256,6 +2628,7 @@
  finalExitDate: w.finalExitDate !== undefined ? w.finalExitDate : (fb.finalExitDate || ""),
  notes: w.notes !== undefined ? w.notes : (fb.notes || "")
  };
+ return migrateLegacyWorkerToHierarchy(normalized, "POS_DES");
  });
  }
 
@@ -2265,9 +2638,39 @@
  const base = createInitialState();
  if (!raw) return base;
  const parsed = JSON.parse(raw);
+
+ const departments = Array.isArray(parsed.departments) && parsed.departments.length
+ ? parsed.departments
+ : base.departments;
+
+ const pointsOfSale = Array.isArray(parsed.pointsOfSale) && parsed.pointsOfSale.length
+ ? parsed.pointsOfSale
+ : base.pointsOfSale;
+
+ const shiftCodes = Array.isArray(parsed.shiftCodes) && parsed.shiftCodes.length
+ ? parsed.shiftCodes
+ : base.shiftCodes;
+
+ const currentUser = parsed.currentUser && typeof parsed.currentUser === "object"
+ ? {
+ ...base.currentUser,
+ ...parsed.currentUser,
+ permissions: {
+ ...base.currentUser.permissions,
+ ...((parsed.currentUser && parsed.currentUser.permissions) || {})
+ }
+ }
+ : base.currentUser;
+
  return {
  ...base,
  ...parsed,
+ activeDepartmentId: typeof parsed.activeDepartmentId === "string" ? parsed.activeDepartmentId : "ALL",
+ activePosId: typeof parsed.activePosId === "string" ? parsed.activePosId : "ALL",
+ departments,
+ pointsOfSale,
+ shiftCodes,
+ currentUser,
  config: {
  ...base.config,
  ...(parsed.config || {}),
@@ -2477,6 +2880,12 @@
  if (worker && worker.nocturnalByShift && typeof worker.nocturnalByShift[shiftCode] === "number") {
  return Number(worker.nocturnalByShift[shiftCode]) || 0;
  }
+ const catalogMatch = Array.isArray(state.shiftCodes)
+ ? state.shiftCodes.find(s => s.code === shiftCode)
+ : null;
+ if (catalogMatch && typeof catalogMatch.defaultNocturnalHours === "number") {
+ return Number(catalogMatch.defaultNocturnalHours) || 0;
+ }
  const nh = (state.config && state.config.nocturnalHours) || {};
  if (shiftCode === "LB3") return Number(nh.LB3) || 0;
  if (shiftCode === "LB4") return Number(nh.LB4) || 0;
@@ -2486,8 +2895,14 @@
  return 0;
  }
 
+ const NON_WORKING_CODES = new Set(["D", "V", "F", "B", "DR", "FAA", "VAA", "RAA", "-", "—", ""]);
+
  function isWorkingShift(shiftCode) {
- return shiftCode === "M" || shiftCode === "T" || shiftCode === "LB3" || shiftCode === "LB4" || shiftCode === "FT" || shiftCode === "TP";
+ if (!shiftCode || NON_WORKING_CODES.has(shiftCode)) return false;
+ if (Array.isArray(state.shiftCodes) && state.shiftCodes.some(s => s.code === shiftCode)) {
+ return true;
+ }
+ return ["M", "M6", "M7", "M8", "T", "T2", "T3", "T4", "N", "Nc3", "Nc4", "Nc5", "LB3", "LB4", "BP-M", "BP-T", "FT", "TP"].includes(shiftCode);
  }
 
  function isWeeklyLbRotWorker(worker) {
@@ -2582,6 +2997,8 @@
 
  function isWorkerEligibleForFtOnDate(w, dateStr) {
  if (!w || !w.flexible || w.baseShift === "FT") return false;
+ const migrated = migrateLegacyWorkerToHierarchy(w, "POS_DES");
+ if (migrated.departmentId !== "DEPT_SAL") return false;
  return isWorkerAvailableForDutyOnDate(w, dateStr);
  }
 
@@ -2620,7 +3037,6 @@
  return { mondayIso, weekDays };
  }
 
- // Cálculo rápido de carga acumulada previa por trabajador flexible en la temporada
  function buildPastLoadsMap(beforeDateStr, flexiblePool) {
  const loads = new Map();
  flexiblePool.forEach((w, idx) => loads.set(w.id, idx * 0.01));
@@ -2632,7 +3048,6 @@
  if (beforeDateStr <= startIso) return loads;
 
  const fixedFtWorkers = (state.workers || []).filter(w => w.baseShift === "FT");
- const lbWorkersCount = flexiblePool.length;
  let cursor = startIso;
  let steps = 0;
  while (cursor < beforeDateStr && steps < 366) {
@@ -2673,7 +3088,7 @@
  return result;
  }
 
- const flexiblePool = (state.workers || []).filter(w => w.flexible && w.baseShift !== "FT");
+ const flexiblePool = (state.workers || []).filter(w => w.flexible && w.baseShift !== "FT" && migrateLegacyWorkerToHierarchy(w, "POS_DES").departmentId === "DEPT_SAL");
  if (!flexiblePool.length) {
  _weeklyFtCache.set(cacheKey, result);
  return result;
@@ -2798,7 +3213,6 @@
  return rawBase;
  }
 
- // Etapa 2: Cálculo de vacaciones (V) — 2,5 días/mes (30/año sobre 225 días útiles, 40h/semana)
  function isSubstituteWorkerForPreRetiree(worker) {
  if (!worker) return false;
  const aliasU = String(worker.alias || "").toUpperCase();
@@ -2850,7 +3264,6 @@
  return { accruedTotal: total, months };
  }
 
- // Etapa 3: 14 festivos anuales editables y excepción por baja (B)
  function ensureYearHolidays14(year) {
  const y = Number(year) || state.activeYear || 2027;
  if (!state.annualHolidays14 || typeof state.annualHolidays14 !== "object") {
@@ -2946,7 +3359,6 @@
  if (worker.finalExitDate && dateStr > worker.finalExitDate) return "-";
  if (worker.preRetireEnd && dateStr > worker.preRetireEnd) return "-";
 
- // Si el trabajador tiene un plan generado por el Asistente de Relevo, leer directamente de él
  if (plan && plan.startDate) {
  if (Array.isArray(plan.workDates) && plan.workDates.includes(dateStr)) {
  return plan.shift || "M";
@@ -2958,8 +3370,6 @@
  }
 
  if (isActiveInSchedule === false) return "-";
-
- // Si aún no se ha generado un plan específico, mantener descansos D del ciclo y '-' en días laborables no pactados
  if (baseCycleShift === "D") return "D";
  return "-";
  }
@@ -3066,7 +3476,8 @@
  }
 
  const POSITIVE_HOLIDAY_CODES = new Set([
- "M", "LB3", "LB4", "FT", "TP", "D", "V", "F", "DR", "FAA", "VAA", "RAA"
+ "M", "M6", "M7", "M8", "T", "T2", "T3", "T4", "N", "Nc3", "Nc4", "Nc5",
+ "LB3", "LB4", "BP-M", "BP-T", "FT", "TP", "D", "V", "F", "DR", "FAA", "VAA", "RAA"
  ]);
 
  function computeWorkerHolidayBalance(worker, year) {
@@ -3140,10 +3551,7 @@
  const ev = getCellEvaluation(worker, dStr);
  const sh = ev.effectiveShift;
 
- if (sh === "M" || sh === "T") {
- counts.M++;
- counts.workedTotal++;
- } else if (sh === "LB3") {
+ if (sh === "LB3") {
  counts.LB3++;
  counts.workedTotal++;
  } else if (sh === "LB4") {
@@ -3159,6 +3567,9 @@
  date: dStr,
  reason: ev.override?.reason || ""
  });
+ } else if (isWorkingShift(sh)) {
+ counts.M++;
+ counts.workedTotal++;
  } else if (sh === "DR") {
  counts.DR++;
  counts.carryoverDates.push({
@@ -3239,9 +3650,9 @@
  const ev = getCellEvaluation(w, dateStr);
  const sh = ev.effectiveShift;
 
- if (sh === "M" || sh === "T" || (sh === "TP" && w.dept === "DESAYUNADOR")) {
+ if (sh === "M" || sh === "M6" || sh === "M7" || sh === "M8" || sh === "T" || (sh === "TP" && w.dept === "DESAYUNADOR")) {
  desayunadorActive++;
- desayunadorNames.push(sh === "TP" ? `${w.alias} (TP)` : (sh === "T" ? `${w.alias} (T)` : w.alias));
+ desayunadorNames.push(sh === "TP" ? `${w.alias} (TP)` : (sh !== "M" ? `${w.alias} (${sh})` : w.alias));
  if (w.flexible) availableFlexible.push(w.alias);
  } else if (sh === "LB3" || sh === "LB4" || (sh === "TP" && w.dept === "LOBBY BAR")) {
  lobbyActive++;
@@ -3388,11 +3799,25 @@
  function getShiftBadgeClass(shift) {
  switch (shift) {
  case "M":
+ case "M6":
+ case "M7":
+ case "M8":
  case "T":
+ case "T2":
+ case "T3":
+ case "T4":
  return "bg-emerald-50 text-emerald-800 border-emerald-200 font-bold";
  case "LB3":
  case "LB4":
  return "bg-sky-50 text-sky-800 border-sky-200 font-bold";
+ case "BP-M":
+ case "BP-T":
+ return "bg-teal-50 text-teal-800 border-teal-200 font-bold";
+ case "N":
+ case "Nc3":
+ case "Nc4":
+ case "Nc5":
+ return "bg-slate-800 text-white border-slate-700 font-bold";
  case "FT":
  return "bg-violet-50 text-violet-800 border-violet-200 font-bold";
  case "TP":
@@ -3522,14 +3947,15 @@
  renderQuadrantGrid();
  }
 
+ const visibleCount = getFilteredWorkers().length;
  const titleEl = document.getElementById("pdfHeaderTitle");
  const subEl = document.getElementById("pdfHeaderSubtitle");
  const metaEl = document.getElementById("pdfHeaderMeta");
  if (titleEl) {
- titleEl.textContent = `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
+ titleEl.textContent = `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear} (${getDepartmentNameById(getEffectiveDepartmentFilter())})`;
  }
  if (subEl) {
- subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${state.workers.length} trabajadores • Recuento mensual: Trab, FT, LB3, LB4, TP, D, V, F, B`;
+ subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${visibleCount} trabajadores • Recuento mensual: Trab, FT, LB3, LB4, TP, D, V, F, B`;
  }
  if (metaEl) {
  metaEl.textContent = `${selectedPaper === "LETTER" ? "Carta Horizontal" : "A4 Horizontal"} • Escala ${Math.round(zoomFactor * 100)}%`;
@@ -3580,9 +4006,10 @@
  const workerSel = document.getElementById("reportWorkerSelect");
  const yearSel = document.getElementById("reportYearSelect");
 
+ const visibleWorkers = getFilteredWorkers();
  const prevWorker = preselectedWorkerId || workerSel.value || "ALL";
- workerSel.innerHTML = `<option value="ALL">Toda la plantilla (Consolidado)</option>`;
- state.workers.forEach(w => {
+ workerSel.innerHTML = `<option value="ALL">Toda la plantilla visible (Consolidado)</option>`;
+ visibleWorkers.forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
  opt.textContent = `${w.alias} — ${w.name}`;
@@ -3604,9 +4031,10 @@
  const workerId = document.getElementById("reportWorkerSelect").value;
  const year = Number(document.getElementById("reportYearSelect").value) || state.activeYear;
  const yearDays = getDaysInYear(year);
+ const baseWorkers = getFilteredWorkers();
  const targetWorkers = workerId === "ALL"
- ? state.workers
- : state.workers.filter(w => w.id === workerId);
+ ? baseWorkers
+ : baseWorkers.filter(w => w.id === workerId);
 
  const rows = targetWorkers.map(w => {
  const b = computeWorkerShiftBreakdown(w, yearDays);
@@ -3628,6 +4056,16 @@
  return { reportType, workerId, year, rows };
  }
 
+ function formatDateRangeES(startIso, endIso) {
+ if (!startIso && !endIso) return "";
+ if (startIso && endIso) {
+ return startIso === endIso
+ ? formatDisplayDateES(startIso)
+ : `${formatDisplayDateES(startIso)} – ${formatDisplayDateES(endIso)}`;
+ }
+ return formatDisplayDateES(startIso || endIso);
+ }
+
  function renderReportPreview() {
  const container = document.getElementById("reportPreviewScroll");
  const { reportType, workerId, year, rows } = buildCurrentReportModel();
@@ -3636,17 +4074,17 @@
  FULL_ANNUAL: `Ficha Resumen Anual Completa — Ejercicio ${year}`,
  VACATIONS: `Informe Anual de Vacaciones (V) y Festivos (F / FAA) — Ejercicio ${year}`,
  SICK_LEAVES: `Informe Anual de Bajas Médicas y Ausencias (B) — Ejercicio ${year}`,
- SHIFTS_SPLIT: `Informe de Distribución de Turnos y Turnos Partidos (TP) — Ejercicio ${year}`
+ SIGN_VAC_HOL: `Documento de Firma: Vacaciones Verano y Festivos — ${year}`
  };
 
  const scopeLabel = workerId === "ALL"
- ? `Toda la plantilla (${rows.length} trabajadores)`
+ ? `${getDepartmentNameById(getEffectiveDepartmentFilter())} (${rows.length} trabajadores)`
  : (rows[0] ? `${rows[0].worker.alias} — ${rows[0].worker.name} (${rows[0].worker.dept})` : "");
 
  let html = `
  <div class="border-b-2 border-slate-900 pb-2.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
  <div>
- <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">Gestor de Turnos y Cuadrante Operativo</div>
+ <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">GesTur — Cuadrante Operativo</div>
  <h4 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(titleMap[reportType] || "Informe Anual")}</h4>
  </div>
  <div class="text-xs font-semibold text-slate-600">
@@ -3694,7 +4132,7 @@
  : `<span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">0 (Exacto)</span>`;
  return `
  <tr class="hover:bg-slate-50">
- <td class="py-2 px-2.5 font-bold text-slate-900">${escapeHtml(r.worker.alias)} <span class="font-normal text-slate-500">(${escapeHtml(r.worker.dept === "LOBBY BAR" ? "LB" : "DES")})</span></td>
+ <td class="py-2 px-2.5 font-bold text-slate-900">${escapeHtml(r.worker.alias)} <span class="font-normal text-slate-500">(${escapeHtml(getPosShortBadge(r.worker))})</span></td>
  <td class="py-2 px-2.5 text-slate-700">${escapeHtml(r.worker.regime)}</td>
  <td class="py-2 px-2.5 text-right font-extrabold text-emerald-800">${r.breakdown.workedTotal}</td>
  <td class="py-2 px-2.5 text-right font-bold text-orange-800">${r.breakdown.TP}</td>
@@ -3793,66 +4231,7 @@
  </div>
  `;
  }
- } else if (reportType === "SHIFTS_SPLIT") {
- html += `
- <div class="overflow-x-auto">
- <table class="w-full text-left border-collapse text-xs">
- <thead>
- <tr class="bg-slate-900 text-white">
- <th class="py-2 px-2.5 font-semibold">Trabajador</th>
- <th class="py-2 px-2.5 font-semibold text-right">M (Mañana)</th>
- <th class="py-2 px-2.5 font-semibold text-right">LB3</th>
- <th class="py-2 px-2.5 font-semibold text-right">LB4</th>
- <th class="py-2 px-2.5 font-semibold text-right">FT</th>
- <th class="py-2 px-2.5 font-semibold text-right bg-orange-900">TP (Partido)</th>
- <th class="py-2 px-2.5 font-semibold text-right">Total Trab.</th>
- <th class="py-2 px-2.5 font-semibold text-right">Descansos (D)</th>
- <th class="py-2 px-2.5 font-semibold text-right">Festivos (F)</th>
- </tr>
- </thead>
- <tbody class="divide-y divide-slate-200">
- ${rows.map(r => `
- <tr class="hover:bg-slate-50">
- <td class="py-2 px-2.5 font-bold text-slate-900">${escapeHtml(r.worker.alias)}</td>
- <td class="py-2 px-2.5 text-right text-emerald-800 font-semibold">${r.breakdown.M}</td>
- <td class="py-2 px-2.5 text-right text-sky-800 font-semibold">${r.breakdown.LB3}</td>
- <td class="py-2 px-2.5 text-right text-sky-900 font-semibold">${r.breakdown.LB4}</td>
- <td class="py-2 px-2.5 text-right text-violet-800 font-semibold">${r.breakdown.FT}</td>
- <td class="py-2 px-2.5 text-right bg-orange-50/70 text-orange-900 font-extrabold">${r.breakdown.TP}</td>
- <td class="py-2 px-2.5 text-right font-extrabold text-slate-900">${r.breakdown.workedTotal}</td>
- <td class="py-2 px-2.5 text-right text-amber-800 font-semibold">${r.breakdown.D}</td>
- <td class="py-2 px-2.5 text-right text-rose-800 font-semibold">${r.breakdown.F}</td>
- </tr>
- `).join("")}
- </tbody>
- </table>
- </div>
- `;
-
- if (workerId !== "ALL" && rows[0] && rows[0].breakdown.splitDates.length > 0) {
- const tpList = rows[0].breakdown.splitDates;
- html += `
- <div class="bg-orange-50/70 border border-orange-200 rounded-xl p-3 text-xs space-y-1.5">
- <div class="font-bold text-orange-950">Fechas de Turno Partido (TP) en ${year} (${tpList.length} días):</div>
- <div class="text-orange-900 leading-relaxed">
- ${tpList.map(t => `<span class="inline-block bg-white border border-orange-200 rounded px-2 py-0.5 mr-1 mb-1"><strong>${formatDisplayDateES(t.date)}</strong>${t.reason ? ` — ${escapeHtml(t.reason)}` : ""}</span>`).join("")}
- </div>
- </div>
- `;
- }
- }
-
- function formatDateRangeES(startIso, endIso) {
- if (!startIso && !endIso) return "";
- if (startIso && endIso) {
- return startIso === endIso
- ? formatDisplayDateES(startIso)
- : `${formatDisplayDateES(startIso)} – ${formatDisplayDateES(endIso)}`;
- }
- return formatDisplayDateES(startIso || endIso);
- }
-
- if (reportType === "SIGN_VAC_HOL") {
+ } else if (reportType === "SIGN_VAC_HOL") {
  const vacRows = rows
  .map(r => ({
  name: r.worker.name || r.worker.alias,
@@ -3946,39 +4325,26 @@
  let csvRows = [];
 
  if (reportType === "VACATIONS") {
- header = ["Trabajador", "Nombre", "Área", ...MONTH_NAMES, "Total Vacaciones (V)", "Festivos (F)", "Arrastre (FAA)"];
+ header = ["Trabajador", "Nombre", "Departamento", "Punto de Venta", ...MONTH_NAMES, "Total Vacaciones (V)", "Festivos (F)", "Arrastre (FAA)"];
  csvRows = rows.map(r => [
  r.worker.alias,
  r.worker.name,
- r.worker.dept,
+ getDepartmentNameById(r.worker.departmentId),
+ getPosNameById(r.worker.posId),
  ...r.monthlyCounts.map(mc => mc.V),
  r.breakdown.V,
  r.breakdown.F,
  r.breakdown.FAA
  ]);
  } else if (reportType === "SICK_LEAVES") {
- header = ["Trabajador", "Nombre", "Área", ...MONTH_NAMES, "Total Bajas (B)"];
+ header = ["Trabajador", "Nombre", "Departamento", "Punto de Venta", ...MONTH_NAMES, "Total Bajas (B)"];
  csvRows = rows.map(r => [
  r.worker.alias,
  r.worker.name,
- r.worker.dept,
+ getDepartmentNameById(r.worker.departmentId),
+ getPosNameById(r.worker.posId),
  ...r.monthlyCounts.map(mc => mc.B),
  r.breakdown.B
- ]);
- } else if (reportType === "SHIFTS_SPLIT") {
- header = ["Trabajador", "Nombre", "Área", "M", "LB3", "LB4", "FT", "TP (Partido)", "Total Trabajados", "Descansos (D)", "Festivos (F)"];
- csvRows = rows.map(r => [
- r.worker.alias,
- r.worker.name,
- r.worker.dept,
- r.breakdown.M,
- r.breakdown.LB3,
- r.breakdown.LB4,
- r.breakdown.FT,
- r.breakdown.TP,
- r.breakdown.workedTotal,
- r.breakdown.D,
- r.breakdown.F
  ]);
  } else if (reportType === "SIGN_VAC_HOL") {
  header = ["Sección", "Nombre", "Fecha"];
@@ -3994,7 +4360,7 @@
  } else {
  const targetDays = Number(state.config.targetWorkDaysPerYear) || 225;
  header = [
- "Trabajador", "Nombre", "Área", "Régimen",
+ "Trabajador", "Nombre", "Departamento", "Punto de Venta", "Régimen",
  "Días Trabajados", "Turnos Partidos (TP)", "Descansos (D)",
  "Vacaciones (V)", "Festivos (F)", "Bajas (B)",
  "FAA", "VAA", "RAA", "DR",
@@ -4004,7 +4370,8 @@
  csvRows = rows.map(r => [
  r.worker.alias,
  r.worker.name,
- r.worker.dept,
+ getDepartmentNameById(r.worker.departmentId),
+ getPosNameById(r.worker.posId),
  r.worker.regime,
  r.breakdown.workedTotal,
  r.breakdown.TP,
@@ -4224,17 +4591,22 @@
  const titleEl = document.getElementById("quadrantTitle");
  const statsEl = document.getElementById("quadrantSummaryStats");
 
+ const visibleWorkers = getFilteredWorkers();
  const isMonthly = state.viewMode === "month";
  const dates = isMonthly
  ? getDaysInMonth(state.activeYear, state.activeMonth)
  : getDaysInYear(state.activeYear);
 
+ const scopeTitle = getEffectiveDepartmentFilter() === "ALL"
+ ? ""
+ : ` • ${getDepartmentNameById(getEffectiveDepartmentFilter())}${state.activePosId && state.activePosId !== "ALL" ? ` (${getPosNameById(state.activePosId)})` : ""}`;
+
  titleEl.textContent = isMonthly
- ? `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`
- : `Cuadrante Anual — Ejercicio ${state.activeYear}`;
+ ? `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear}${scopeTitle}`
+ : `Cuadrante Anual — Ejercicio ${state.activeYear}${scopeTitle}`;
 
  const yearOverridesCount = state.overrides.filter(o => o.date.startsWith(`${state.activeYear}-`)).length;
- statsEl.textContent = `${state.workers.length} trabajadores • ${dates.length} días • ${yearOverridesCount} cambio(s) puntual(es) en ${state.activeYear}`;
+ statsEl.textContent = `${visibleWorkers.length} de ${state.workers.length} trabajadores • ${dates.length} días • ${yearOverridesCount} cambio(s) puntual(es) en ${state.activeYear}`;
 
  const zoomMode = state.quadrantZoom === undefined ? "auto" : state.quadrantZoom;
  const isAutoFitMonth = isMonthly && zoomMode === "auto";
@@ -4304,7 +4676,7 @@
 
  const dayNum = isMonthly ? dStr.slice(8, 10) : `${dStr.slice(8, 10)}/${dStr.slice(5, 7)}`;
  th.innerHTML = `<div class="font-bold leading-tight">${dayNum}</div><div class="text-[9px] opacity-80 leading-none">${isHolidayCal ? "★" + WEEKDAY_SHORT[dow] : WEEKDAY_SHORT[dow]}</div>`;
- th.title = `${isHolidayCal ? "FESTIVO CALENDARIO (3.ª etapa) • " : ""}Clic para inspeccionar cobertura del ${dStr}`;
+ th.title = `${isHolidayCal ? "FESTIVO CALENDARIO • " : ""}Clic para inspeccionar cobertura del ${dStr}`;
  th.style.cursor = "pointer";
  th.addEventListener("click", () => {
  state.inspectDate = dStr;
@@ -4346,7 +4718,7 @@
 
  const monthTotals = { workedTotal: 0, FT: 0, LB3: 0, LB4: 0, TP: 0, D: 0, V: 0, F: 0, B: 0 };
 
- state.workers.forEach(worker => {
+ visibleWorkers.forEach(worker => {
  const tr = document.createElement("tr");
  tr.className = "hover:bg-slate-50/50";
 
@@ -4358,7 +4730,7 @@
  tdName.innerHTML = `
  <div class="flex items-center justify-between gap-1">
  <span class="font-bold text-slate-900 ${isCompactCells ? "text-[11px]" : ""} truncate">${escapeHtml(worker.alias)}</span>
- <span class="text-[9px] font-semibold px-1 py-0.2 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(worker.dept === "LOBBY BAR" ? "LB" : "DES")}</span>
+ <span class="text-[9px] font-semibold px-1 py-0.2 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(getPosShortBadge(worker))}</span>
  </div>
  <div class="text-[10px] text-slate-500 truncate">${escapeHtml(worker.name)}</div>
  `;
@@ -4388,15 +4760,6 @@
  `Efectivo: ${evalCell.effectiveShift}`,
  `Ciclo base: ${evalCell.baseShift}`
  ];
- if (isHolidayCal) {
- tooltipParts.push(
- evalCell.effectiveShift === "B"
- ? "Festivo calendario: Baja (B) resta -1 del cupo de 14"
- : POSITIVE_HOLIDAY_CODES.has(evalCell.effectiveShift)
- ? "Festivo calendario: Código positivo (+1 festivo)"
- : "Festivo calendario: Inactivo (-)"
- );
- }
  if (evalCell.override) {
  tooltipParts.push(`Cambio puntual: ${evalCell.override.reason || "Registrado"}`);
  } else if (worker.preRetirePlan && dStr >= worker.preRetirePlan.startDate) {
@@ -4520,6 +4883,7 @@
  const panel = document.getElementById("monthlyFullBreakdownPanel");
  if (!panel) return;
 
+ const visibleWorkers = getFilteredWorkers();
  const targetDays = Number(state.config.targetWorkDaysPerYear) || 225;
  const isYearView = state.viewMode === "year";
  const totals = {
@@ -4527,7 +4891,7 @@
  workedTotal: 0, D: 0, V: 0, F: 0, B: 0,
  FAA: 0, VAA: 0, RAA: 0, DR: 0, effectiveDaysTotal: 0
  };
- const perWorkerRows = state.workers.map(w => {
+ const perWorkerRows = visibleWorkers.map(w => {
  const b = computeWorkerShiftBreakdown(w, dates);
  totals.M += b.M;
  totals.LB3 += b.LB3;
@@ -4559,11 +4923,11 @@
  Recuento Completo al Final del Período (${escapeHtml(periodLabel)}) — Turnos, Bolsa Festivos (Base 14 − B) y Días Útiles (${targetDays})
  </h3>
  <p class="text-[11px] text-slate-500">
- Festivos: los 12 códigos positivos suman +1 en fecha festiva y Baja (B) resta −1 del cupo anual de 14 (Cupo = 14 − B en festivo). Días útiles = Trabajados (M, LB3, LB4, FT, TP) − DR (meta anual: ${targetDays} días = 1.800 h / 8 h).
+ Festivos: los códigos positivos suman +1 en fecha festiva y Baja (B) resta −1 del cupo anual de 14. Días útiles = Trabajados − DR.
  </p>
  </div>
  <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
- <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">M: ${totals.M}</span>
+ <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">M/Ord: ${totals.M}</span>
  <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900">LB3: ${totals.LB3}</span>
  <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-950">LB4: ${totals.LB4}</span>
  <span class="px-2 py-0.5 rounded bg-violet-100 text-violet-900">FT: ${totals.FT}</span>
@@ -4572,10 +4936,6 @@
  <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-900">V: ${totals.V}</span>
  <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900">F: ${totals.F}</span>
  <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900">B: ${totals.B}</span>
- <span class="px-2 py-0.5 rounded bg-pink-100 text-pink-900">FAA: ${totals.FAA}</span>
- <span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-900">VAA: ${totals.VAA}</span>
- <span class="px-2 py-0.5 rounded bg-lime-100 text-lime-900">RAA: ${totals.RAA}</span>
- <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900">DR: ${totals.DR}</span>
  </div>
  </div>
  <div class="overflow-x-auto grid-scroll border border-slate-200 rounded-xl bg-white">
@@ -4583,7 +4943,7 @@
  <thead>
  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
  <th class="py-1.5 px-2.5 font-bold">Trabajador</th>
- <th class="py-1.5 px-1.5 font-bold text-right">M</th>
+ <th class="py-1.5 px-1.5 font-bold text-right">M/Ord</th>
  <th class="py-1.5 px-1.5 font-bold text-right">LB3</th>
  <th class="py-1.5 px-1.5 font-bold text-right">LB4</th>
  <th class="py-1.5 px-1.5 font-bold text-right">FT</th>
@@ -4597,7 +4957,7 @@
  <th class="py-1.5 px-1.5 font-bold text-right text-cyan-900">VAA</th>
  <th class="py-1.5 px-1.5 font-bold text-right text-lime-900">RAA</th>
  <th class="py-1.5 px-1.5 font-bold text-right text-indigo-900">DR</th>
- <th class="py-1.5 px-2 font-extrabold text-right text-amber-950 bg-amber-100/80" title="Base 14 menos bajas (B) en festivos de calendario">Cupo Fest.</th>
+ <th class="py-1.5 px-2 font-extrabold text-right text-amber-950 bg-amber-100/80">Cupo Fest.</th>
  <th class="py-1.5 px-2 font-extrabold text-right text-slate-900 bg-slate-200/60">Días Útiles</th>
  ${isYearView ? `<th class="py-1.5 px-2 font-extrabold text-right text-slate-900 bg-slate-200/60">Dif. ${targetDays}</th>` : ""}
  </tr>
@@ -4612,7 +4972,7 @@
  : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">0 d</span>`;
  return `
  <tr class="hover:bg-slate-50">
- <td class="py-1.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(worker.alias)} <span class="font-normal text-slate-400">(${escapeHtml(worker.dept === "LOBBY BAR" ? "LB" : "DES")})</span></td>
+ <td class="py-1.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(worker.alias)} <span class="font-normal text-slate-400">(${escapeHtml(getPosShortBadge(worker))})</span></td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-emerald-800">${b.M}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-sky-800">${b.LB3}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-sky-900">${b.LB4}</td>
@@ -4621,13 +4981,13 @@
  <td class="py-1.5 px-2 text-right font-extrabold text-emerald-950 bg-emerald-50/50">${b.workedTotal}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-amber-800">${b.D}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-teal-800">${b.V}</td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-rose-800" title="Festivos (F) asignados en cuadrante">${b.F}</td>
+ <td class="py-1.5 px-1.5 text-right font-semibold text-rose-800">${b.F}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-purple-800">${b.B}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-pink-800">${b.FAA}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-cyan-800">${b.VAA}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-lime-800">${b.RAA}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-indigo-800">${b.DR}</td>
- <td class="py-1.5 px-2 text-right font-extrabold text-amber-950 bg-amber-50/80 whitespace-nowrap" title="Base 14 − ${holBal.sickOnHolidayCount} bajas en festivos = ${holBal.availableQuota} festivos (Asignados F: ${holBal.assignedFCount})">${holBal.availableQuota}/14${holBal.sickOnHolidayCount > 0 ? ` <span class="text-[10px] font-bold text-purple-800">(-${holBal.sickOnHolidayCount}B)</span>` : ""}</td>
+ <td class="py-1.5 px-2 text-right font-extrabold text-amber-950 bg-amber-50/80 whitespace-nowrap">${holBal.availableQuota}/14${holBal.sickOnHolidayCount > 0 ? ` <span class="text-[10px] font-bold text-purple-800">(-${holBal.sickOnHolidayCount}B)</span>` : ""}</td>
  <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 bg-slate-100/70">${b.effectiveDaysTotal}</td>
  ${isYearView ? `<td class="py-1.5 px-2 text-right bg-slate-100/70 whitespace-nowrap">${diffBadge}</td>` : ""}
  </tr>
@@ -4665,8 +5025,10 @@
  function renderRosterTab() {
  const tbody = document.getElementById("rosterTableBody");
  tbody.innerHTML = "";
+ const visibleWorkers = getFilteredWorkers();
 
- state.workers.forEach((w, idx) => {
+ visibleWorkers.forEach(w => {
+ const idx = state.workers.findIndex(item => item.id === w.id);
  const tr = document.createElement("tr");
  tr.className = "hover:bg-slate-50";
 
@@ -4682,6 +5044,16 @@
 
  const hasActivePlan = Boolean(w.preRetirePlan && Array.isArray(w.preRetirePlan.workDates) && w.preRetirePlan.workDates.length > 0);
  const planBtnLabel = hasActivePlan ? `Plan (${w.preRetirePlan.workDates.length}d • ${w.preRetirePlan.shift || "M"})` : "Repartir días";
+
+ const posOptionsHtml = (state.pointsOfSale || []).map(p => {
+ const deptName = getDepartmentNameById(p.departmentId);
+ const isSelected = (w.posId || "POS_DES") === p.id;
+ return `<option value="${escapeAttr(p.id)}" ${isSelected ? "selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(deptName)})</option>`;
+ }).join("");
+
+ const shiftCatalogOptions = (state.shiftCodes || []).map(sc =>
+ `<option value="${escapeAttr(sc.code)}" ${w.baseShift === sc.code ? "selected" : ""}>${escapeHtml(sc.code)} (${escapeHtml(sc.schedule)})</option>`
+ ).join("");
 
  tr.innerHTML = `
  <td class="px-2 py-2 text-center whitespace-nowrap sticky left-0 z-10 bg-white border-r border-slate-200 w-[52px] min-w-[52px]">
@@ -4710,11 +5082,8 @@
  </div>
  </td>
  <td class="px-2.5 py-2">
- <select data-idx="${idx}" data-field="dept" class="px-2 py-1 rounded border border-slate-300 text-xs font-semibold bg-white">
- <option value="DESAYUNADOR" ${w.dept === "DESAYUNADOR" ? "selected" : ""}>Desayunador</option>
- <option value="LOBBY BAR" ${w.dept === "LOBBY BAR" ? "selected" : ""}>Lobby bar</option>
- <option value="FOOD TRUCK" ${w.dept === "FOOD TRUCK" ? "selected" : ""}>Food truck</option>
- <option value="OTROS" ${w.dept === "OTROS" ? "selected" : ""}>Otras áreas</option>
+ <select data-idx="${idx}" data-field="posId" class="px-2 py-1 rounded border border-slate-300 text-xs font-semibold bg-white min-w-[165px]">
+ ${posOptionsHtml}
  </select>
  </td>
  <td class="px-2.5 py-2">
@@ -4724,34 +5093,29 @@
  </select>
  </td>
  <td class="px-2.5 py-2">
- <select data-idx="${idx}" data-field="baseShift" class="px-2 py-1 rounded border border-slate-300 text-xs font-semibold bg-white" title="Códigos de trabajo habitual (M, T, LB3, LB4, FT, TP), separados de descansos y ausencias (D, DR, V, F, FAA, VAA, RAA)">
- <option value="M" ${w.baseShift === "M" ? "selected" : ""}>M</option>
- <option value="T" ${w.baseShift === "T" ? "selected" : ""}>T</option>
- <option value="LB3" ${w.baseShift === "LB3" ? "selected" : ""}>LB3</option>
- <option value="LB4" ${w.baseShift === "LB4" ? "selected" : ""}>LB4</option>
+ <select data-idx="${idx}" data-field="baseShift" class="px-2 py-1 rounded border border-slate-300 text-xs font-semibold bg-white">
  <option value="LB3_LB4_ROT" ${(w.baseShift === "LB3_LB4_ROT" || w.baseShift === "LB3/LB4 rot. semanal") ? "selected" : ""}>LB3/LB4 rot. semanal</option>
- <option value="FT" ${w.baseShift === "FT" ? "selected" : ""}>FT</option>
- <option value="TP" ${w.baseShift === "TP" ? "selected" : ""}>TP</option>
+ ${shiftCatalogOptions}
  </select>
  </td>
  <td class="px-2.5 py-2">
  <input type="date" data-idx="${idx}" data-field="anchorDate" value="${escapeAttr(w.anchorDate)}" class="px-2 py-1 rounded border border-slate-300 text-xs" />
  </td>
  <td class="px-2.5 py-2 text-center">
- <input type="checkbox" data-idx="${idx}" data-field="extSDLM" ${w.extSDLM ? "checked" : ""} class="w-4 h-4 accent-slate-900 cursor-pointer" title="Bloque de descanso S-D-L-M en Rotativo 6*2" />
+ <input type="checkbox" data-idx="${idx}" data-field="extSDLM" ${w.extSDLM ? "checked" : ""} class="w-4 h-4 accent-slate-900 cursor-pointer" />
  </td>
  <td class="px-2.5 py-2 text-center">
- <input type="checkbox" data-idx="${idx}" data-field="flexible" ${w.flexible ? "checked" : ""} class="w-4 h-4 accent-slate-900 cursor-pointer" title="Habilita cobertura flexible de otros puntos de venta o descansos" />
+ <input type="checkbox" data-idx="${idx}" data-field="flexible" ${w.flexible ? "checked" : ""} class="w-4 h-4 accent-slate-900 cursor-pointer" />
  </td>
  <td class="px-2.5 py-2 whitespace-nowrap">
- <input type="date" data-idx="${idx}" data-field="vacStart" value="${escapeAttr(w.vacStart)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" title="Inicio tramo vacaciones (V / VAA)" />
+ <input type="date" data-idx="${idx}" data-field="vacStart" value="${escapeAttr(w.vacStart)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" />
  <span class="text-slate-400">..</span>
- <input type="date" data-idx="${idx}" data-field="vacEnd" value="${escapeAttr(w.vacEnd)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" title="Fin tramo vacaciones (V / VAA)" />
+ <input type="date" data-idx="${idx}" data-field="vacEnd" value="${escapeAttr(w.vacEnd)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" />
  </td>
  <td class="px-2.5 py-2 whitespace-nowrap">
- <input type="date" data-idx="${idx}" data-field="festStart" value="${escapeAttr(w.festStart)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" title="Inicio tramo festivos (F / FAA)" />
+ <input type="date" data-idx="${idx}" data-field="festStart" value="${escapeAttr(w.festStart)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" />
  <span class="text-slate-400">..</span>
- <input type="date" data-idx="${idx}" data-field="festEnd" value="${escapeAttr(w.festEnd)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" title="Fin tramo festivos (F / FAA)" />
+ <input type="date" data-idx="${idx}" data-field="festEnd" value="${escapeAttr(w.festEnd)}" class="px-1.5 py-1 rounded border border-slate-300 text-[11px]" />
  </td>
  <td class="px-2.5 py-2">
  <input type="text" data-idx="${idx}" data-field="notes" value="${escapeAttr(w.notes)}" placeholder="Cubre a / Observaciones..." class="w-44 px-2 py-1 rounded border border-slate-300 text-xs" />
@@ -4777,16 +5141,18 @@
  el.addEventListener(eventName, (e) => {
  const wIdx = Number(e.target.dataset.idx);
  const field = e.target.dataset.field;
- const noctShift = e.target.dataset.noctShift;
  if (!state.workers[wIdx]) return;
 
- if (noctShift) {
- if (!state.workers[wIdx].nocturnalByShift) {
- state.workers[wIdx].nocturnalByShift = { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 };
- }
- state.workers[wIdx].nocturnalByShift[noctShift] = Math.max(0, Number(e.target.value) || 0);
- } else if (e.target.type === "checkbox") {
+ if (e.target.type === "checkbox") {
  state.workers[wIdx][field] = e.target.checked;
+ } else if (field === "posId") {
+ const nextPosId = e.target.value;
+ const posObj = (state.pointsOfSale || []).find(p => p.id === nextPosId);
+ state.workers[wIdx].posId = nextPosId;
+ if (posObj) {
+ state.workers[wIdx].departmentId = posObj.departmentId;
+ state.workers[wIdx].dept = posObj.name.toUpperCase();
+ }
  } else if (field) {
  state.workers[wIdx][field] = e.target.value;
  if (field === "alias") {
@@ -4801,13 +5167,14 @@
  }
 
  saveState();
+ renderContextFiltersBar();
  renderQuadrantGrid();
  renderCoveragePanel();
  renderOperationalAlerts();
  renderVariablesTab();
  renderVacationsTab();
  populateOverrideWorkerFilter();
- if (field === "contractStatus") {
+ if (field === "contractStatus" || field === "posId") {
  renderRosterTab();
  }
  });
@@ -4850,8 +5217,8 @@
  function populateOverrideWorkerFilter() {
  const sel = document.getElementById("overrideWorkerFilter");
  const prev = sel.value || "ALL";
- sel.innerHTML = `<option value="ALL">Todos los trabajadores</option>`;
- state.workers.forEach(w => {
+ sel.innerHTML = `<option value="ALL">Todos los trabajadores visibles</option>`;
+ getFilteredWorkers().forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
  opt.textContent = `${w.alias} — ${w.name}`;
@@ -4865,9 +5232,12 @@
  const filterVal = document.getElementById("overrideWorkerFilter").value;
  const tbody = document.getElementById("overridesTableBody");
  const badge = document.getElementById("overridesCountBadge");
- badge.textContent = String(state.overrides.length);
 
- const list = state.overrides
+ const visibleIds = new Set(getFilteredWorkers().map(w => w.id));
+ const scopedOverrides = state.overrides.filter(o => visibleIds.has(o.workerId));
+ badge.textContent = String(scopedOverrides.length);
+
+ const list = scopedOverrides
  .filter(o => filterVal === "ALL" || o.workerId === filterVal)
  .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -4875,7 +5245,7 @@
  tbody.innerHTML = `
  <tr>
  <td colspan="6" class="py-8 px-4 text-center text-slate-500 text-sm">
- No hay cambios puntuales registrados. Haz clic en cualquier celda del cuadrante o pulsa <strong>+ Nuevo Cambio Puntual</strong>.
+ No hay cambios puntuales registrados para este departamento/punto de venta. Haz clic en cualquier celda del cuadrante o pulsa <strong>+ Nuevo Cambio Puntual</strong>.
  </td>
  </tr>
  `;
@@ -4931,31 +5301,36 @@
  }
 
  // =====================================================================
- // PESTAÑA VARIABLES Y NÓMINA (16 AL 15)
+ // PESTAÑA VARIABLES Y NÓMINA (16 AL 15) CON CONTROL DE PERMISOS
  // =====================================================================
  function renderVariablesTab() {
  const monthSel = document.getElementById("payrollMonthSelect");
  monthSel.value = String(state.payrollMonth);
 
+ const isDirector = !state.currentUser || state.currentUser.role === "DIRECTOR";
+ const canSeeSalary = canUserViewGrossSalary(state.currentUser);
+ const canLockPeriod = isDirector || Boolean(state.currentUser?.permissions?.canLockLiquidationPeriod);
+
  const cycle = getLiquidationCycle(state.activeYear, state.payrollMonth);
  const isLocked = Boolean(state.lockedPeriods && state.lockedPeriods[cycle.key]);
 
  document.getElementById("periodRangeSummary").textContent =
- `Nómina de ${cycle.monthName} ${cycle.year}: tramo del ${cycle.startDate} al ${cycle.endDate} (${cycle.dayCount} días).`;
+ `Nómina de ${cycle.monthName} ${cycle.year}: tramo del ${cycle.startDate} al ${cycle.endDate} (${cycle.dayCount} días) • ${getDepartmentNameById(getEffectiveDepartmentFilter())}.`;
 
  const statusBadge = document.getElementById("periodStatusBadge");
  const lockBtn = document.getElementById("togglePeriodLockBtn");
  if (isLocked) {
  statusBadge.textContent = "Liquidado / Cerrado";
  statusBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
- lockBtn.textContent = "Reabrir Período";
- lockBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300 transition cursor-pointer";
+ lockBtn.textContent = canLockPeriod ? "Reabrir Período" : "Cerrado por Dirección";
+ lockBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300 transition cursor-pointer disabled:opacity-50";
  } else {
  statusBadge.textContent = "Abierto / Borrador";
  statusBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200";
- lockBtn.textContent = "Marcar como Liquidado";
- lockBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer";
+ lockBtn.textContent = canLockPeriod ? "Marcar como Liquidado" : "Cierre reservado a Dirección";
+ lockBtn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-50";
  }
+ lockBtn.disabled = !canLockPeriod;
 
  const cap = Number(state.config.annualOvertimeCap) || 80;
  const noctR = Number(state.config.rates.nocturnal || 0).toFixed(2).replace(".", ",");
@@ -4965,10 +5340,12 @@
  document.getElementById("annualCapSubtitle").textContent =
  `Liquidación (€) = (H. Nocturnas × ${noctR} €/h) + (H. Extras × ${otR} €/h) + (H. Festivo × ${holR} €/h) • Tope anual extras: ${cap.toFixed(1).replace(".", ",")} h.`;
 
+ const visibleWorkers = getFilteredWorkers();
+
  const varWorkerSel = document.getElementById("varWorkerSelect");
  const prevVarWorker = varWorkerSel.value;
  varWorkerSel.innerHTML = "";
- state.workers.forEach(w => {
+ visibleWorkers.forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
  opt.textContent = `${w.alias} — ${w.name}`;
@@ -4978,8 +5355,8 @@
 
  const varFilterSel = document.getElementById("varFilterWorkerSelect");
  const prevFilter = varFilterSel.value || "ALL";
- varFilterSel.innerHTML = `<option value="ALL">Todos los trabajadores</option>`;
- state.workers.forEach(w => {
+ varFilterSel.innerHTML = `<option value="ALL">Todos los trabajadores visibles</option>`;
+ visibleWorkers.forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
  opt.textContent = w.alias;
@@ -5001,7 +5378,7 @@
  const summaryBody = document.getElementById("payrollSummaryTableBody");
  summaryBody.innerHTML = "";
 
- state.workers.forEach(w => {
+ visibleWorkers.forEach(w => {
  const calc = computeWorkerVariablesForRange(w, cycle.startDate, cycle.endDate);
  const annualOt = computeAnnualOvertimeAccumulated(w.id, cycle.year, cycle.endDate);
  const remainingOt = Math.max(0, cap - annualOt);
@@ -5024,9 +5401,16 @@
  }
 
  const grossVal = Number(w.annualGrossSalary) || 0;
- const costCellHtml = calc.costPerDay > 0
+ const salaryCellHtml = canSeeSalary
+ ? `<input type="number" step="10" min="0" data-gross-worker-id="${escapeAttr(w.id)}" value="${grossVal > 0 ? grossVal : ""}" placeholder="0,00" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold text-xs bg-white" title="Sueldo bruto anual base (se divide entre 225 días útiles y 8 h/día)" />`
+ : `<span class="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[11px] font-semibold" title="Acceso restringido por Dirección">Restringido</span>`;
+
+ const costCellHtml = !canSeeSalary
+ ? `<span class="text-[11px] text-slate-400">••••</span>`
+ : (calc.costPerDay > 0
  ? `<div class="font-bold text-slate-800">${formatMoneyES(calc.costPerDay)}/d</div><div class="text-[11px] text-slate-500">${formatMoneyES(calc.costPerHour)}/h</div>`
- : `<span class="text-[11px] text-slate-400">Tarifa fija</span>`;
+ : `<span class="text-[11px] text-slate-400">Tarifa fija</span>`);
+
  const otCellHtml = (state.config.overtimeMode === "REST" && calc.overtimeRestHours > 0)
  ? `<div>${formatHoursES(calc.overtimeHours)}</div><div class="text-[10px] font-bold text-indigo-700">+${formatHoursES(calc.overtimeRestHours)} desc.</div>`
  : `${formatHoursES(calc.overtimeHours)}`;
@@ -5036,11 +5420,9 @@
  tr.innerHTML = `
  <td class="py-2.5 px-3">
  <div class="font-bold text-slate-900">${escapeHtml(w.alias)}</div>
- <div class="text-[11px] text-slate-500">${escapeHtml(w.dept)}</div>
+ <div class="text-[11px] text-slate-500">${escapeHtml(getPosNameById(w.posId))}</div>
  </td>
- <td class="py-2.5 px-3 text-right whitespace-nowrap">
- <input type="number" step="10" min="0" data-gross-worker-id="${escapeAttr(w.id)}" value="${grossVal > 0 ? grossVal : ""}" placeholder="0,00" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold text-xs bg-white" title="Sueldo bruto anual base (se divide entre 225 días útiles y 8 h/día)" />
- </td>
+ <td class="py-2.5 px-3 text-right whitespace-nowrap">${salaryCellHtml}</td>
  <td class="py-2.5 px-3 text-right whitespace-nowrap">${costCellHtml}</td>
  <td class="py-2.5 px-3 text-right font-semibold text-slate-800">${formatHoursES(calc.workedHours)}</td>
  <td class="py-2.5 px-3 text-right font-semibold text-sky-900">${formatHoursES(calc.nocturnalHours)}</td>
@@ -5060,6 +5442,7 @@
  summaryBody.appendChild(tr);
 
  const grossInput = tr.querySelector("input[data-gross-worker-id]");
+ if (grossInput) {
  grossInput.addEventListener("change", (e) => {
  const wId = e.target.dataset.grossWorkerId;
  const targetW = state.workers.find(item => item.id === wId);
@@ -5069,6 +5452,7 @@
  renderVariablesTab();
  showToast(`Sueldo bruto anual actualizado para ${targetW.alias}.`);
  });
+ }
  });
 
  const trTotal = document.createElement("tr");
@@ -5096,10 +5480,12 @@
  document.getElementById("kpiRatesSummary").textContent =
  `Tarifas vigentes: Noct. ${noctR} €/h • Extra ${otR} €/h • Fest. ${holR} €/h`;
 
+ const visibleIds = new Set(visibleWorkers.map(w => w.id));
  const filterWorkerId = document.getElementById("varFilterWorkerSelect").value;
  const entriesInCycle = state.variableEntries
  .filter(
  e =>
+ visibleIds.has(e.workerId) &&
  e.date >= cycle.startDate &&
  e.date <= cycle.endDate &&
  (filterWorkerId === "ALL" || e.workerId === filterWorkerId)
@@ -5207,10 +5593,10 @@
  const revertBtn = document.getElementById("revertOverrideBtn");
 
  wSelect.innerHTML = "";
- state.workers.forEach(w => {
+ getFilteredWorkers().forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
- opt.textContent = `${w.alias} (${w.dept})`;
+ opt.textContent = `${w.alias} (${getPosNameById(w.posId)})`;
  if (w.id === workerId) opt.selected = true;
  wSelect.appendChild(opt);
  });
@@ -5336,7 +5722,7 @@
  document.getElementById("yearSelect").value = String(state.activeYear);
  saveState();
  renderAll();
- showToast("Valores de fábrica restablecidos con las 12 anclas calibradas de 2027.");
+ showToast("Valores de fábrica restablecidos con departamentos, puntos de venta y turnos configurados.");
  });
 
  function renderActiveRangesInSettings() {
@@ -5344,20 +5730,21 @@
  if (!body) return;
  body.innerHTML = "";
 
- state.workers.forEach((w, idx) => {
+ getFilteredWorkers().forEach(w => {
+ const idx = state.workers.findIndex(item => item.id === w.id);
  const tr = document.createElement("tr");
  tr.className = "hover:bg-slate-50";
  tr.innerHTML = `
  <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(w.alias)}</td>
- <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(w.dept)}</td>
+ <td class="py-2 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(getPosNameById(w.posId))}</td>
  <td class="py-2 px-3">
  <input type="text" data-range-idx="${idx}" value="${escapeAttr(w.activeRangesText || "")}" placeholder="Ej. 01/01/2027 - 31/01/2027, Desde 12/03/2027, 15/01-" class="w-full min-w-[220px] px-2.5 py-1 rounded-lg border border-slate-300 text-xs" />
  </td>
  <td class="py-2 px-3 whitespace-nowrap">
- <input type="date" data-preretire-idx="${idx}" value="${escapeAttr(w.preRetireFrom || "")}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs" title="A partir de esta fecha muestra '-' por defecto; los días puntuales que trabaje se marcan en Cambios / Cuadrante" />
+ <input type="date" data-preretire-idx="${idx}" value="${escapeAttr(w.preRetireFrom || "")}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs" />
  </td>
  <td class="py-2 px-3 whitespace-nowrap">
- <input type="date" data-exit-idx="${idx}" value="${escapeAttr(w.finalExitDate || "")}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs" title="Último día activo por baja definitiva; a partir del día siguiente muestra '-'" />
+ <input type="date" data-exit-idx="${idx}" value="${escapeAttr(w.finalExitDate || "")}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs" />
  </td>
  `;
  body.appendChild(tr);
@@ -5406,6 +5793,165 @@
  renderVacationsTab();
  showToast(`Baja definitiva actualizada para ${state.workers[rIdx].alias}.`);
  });
+ });
+ }
+
+function renderPosAndShiftManagers() {
+ const deptSel = document.getElementById("newPosDeptSelect");
+ const posListEl = document.getElementById("posManagerList");
+ const shiftListEl = document.getElementById("shiftCodesManagerList");
+ if (!deptSel || !posListEl || !shiftListEl) return;
+
+ const prevDept = deptSel.value;
+ deptSel.innerHTML = "";
+ (state.departments || []).forEach(d => {
+ const opt = document.createElement("option");
+ opt.value = d.id;
+ opt.textContent = d.name;
+ if (d.id === prevDept) opt.selected = true;
+ deptSel.appendChild(opt);
+ });
+
+ posListEl.innerHTML = "";
+ (state.pointsOfSale || []).forEach(pos => {
+ const row = document.createElement("div");
+ row.className = "flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5";
+ row.innerHTML = `
+ <div class="min-w-0">
+ <span class="font-bold text-slate-900">${escapeHtml(pos.name)}</span>
+ <span class="text-[11px] text-slate-500 ml-1.5">(${escapeHtml(getDepartmentNameById(pos.departmentId))})</span>
+ </div>
+ <div class="flex items-center gap-1.5 shrink-0">
+ <label class="text-[10px] text-slate-500">Mín:</label>
+ <input type="number" min="0" max="20" data-pos-min-id="${escapeAttr(pos.id)}" value="${Number(pos.minCoverage) || 1}" class="w-12 px-1.5 py-0.5 rounded border border-slate-300 text-right font-semibold" />
+ <button type="button" data-del-pos-id="${escapeAttr(pos.id)}" class="px-1.5 py-0.5 rounded text-rose-700 hover:bg-rose-50 font-bold cursor-pointer" title="Quitar punto de venta">✕</button>
+ </div>
+ `;
+ posListEl.appendChild(row);
+
+ row.querySelector("input[data-pos-min-id]")?.addEventListener("change", (e) => {
+ const target = (state.pointsOfSale || []).find(p => p.id === e.target.dataset.posMinId);
+ if (!target) return;
+ target.minCoverage = Math.max(0, Number(e.target.value) || 0);
+ saveState();
+ renderAll();
+ });
+
+ row.querySelector("button[data-del-pos-id]")?.addEventListener("click", (e) => {
+ const delId = e.currentTarget.dataset.delPosId;
+ if ((state.pointsOfSale || []).length <= 1) {
+ showToast("Debe mantenerse al menos un punto de venta.");
+ return;
+ }
+ state.pointsOfSale = (state.pointsOfSale || []).filter(p => p.id !== delId);
+ (state.workers || []).forEach(w => {
+ if (w.posId === delId) w.posId = state.pointsOfSale[0].id;
+ });
+ if (state.activePosId === delId) state.activePosId = "ALL";
+ saveState();
+ renderAll();
+ showToast("Punto de venta eliminado.");
+ });
+ });
+
+ shiftListEl.innerHTML = "";
+ (state.shiftCodes || []).forEach(sc => {
+ const row = document.createElement("div");
+ row.className = "flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5";
+ row.innerHTML = `
+ <div class="flex items-center gap-2 min-w-0">
+ <span class="inline-flex px-2 py-0.5 rounded border text-[11px] font-extrabold ${getShiftBadgeClass(sc.code)}">${escapeHtml(sc.code)}</span>
+ <span class="text-slate-700 truncate">${escapeHtml(sc.schedule || sc.label || "")}</span>
+ </div>
+ <div class="flex items-center gap-1.5 shrink-0">
+ <span class="text-[10px] text-slate-500">Noct:</span>
+ <input type="number" step="0.25" min="0" max="12" data-shift-noct-code="${escapeAttr(sc.code)}" value="${Number(sc.defaultNocturnalHours) || 0}" class="w-14 px-1.5 py-0.5 rounded border border-slate-300 text-right font-semibold" />
+ <button type="button" data-del-shift-code="${escapeAttr(sc.code)}" class="px-1.5 py-0.5 rounded text-rose-700 hover:bg-rose-50 font-bold cursor-pointer" title="Quitar código de turno">✕</button>
+ </div>
+ `;
+ shiftListEl.appendChild(row);
+
+ row.querySelector("input[data-shift-noct-code]")?.addEventListener("change", (e) => {
+ const code = e.target.dataset.shiftNoctCode;
+ const target = (state.shiftCodes || []).find(s => s.code === code);
+ if (!target) return;
+ target.defaultNocturnalHours = Math.max(0, Number(e.target.value) || 0);
+ saveState();
+ renderVariablesTab();
+ });
+
+ row.querySelector("button[data-del-shift-code]")?.addEventListener("click", (e) => {
+ const code = e.currentTarget.dataset.delShiftCode;
+ state.shiftCodes = (state.shiftCodes || []).filter(s => s.code !== code);
+ saveState();
+ renderAll();
+ showToast(`Código de turno ${code} eliminado.`);
+ });
+ });
+ }
+
+ function bindPosAndShiftManagerEvents() {
+ if (bindPosAndShiftManagerEvents._bound) return;
+ bindPosAndShiftManagerEvents._bound = true;
+
+ document.getElementById("addPosForm")?.addEventListener("submit", (e) => {
+ e.preventDefault();
+ const nameInput = document.getElementById("newPosNameInput");
+ const deptSelect = document.getElementById("newPosDeptSelect");
+ const name = (nameInput?.value || "").trim();
+ const departmentId = deptSelect?.value || "DEPT_SAL";
+ if (!name) return;
+
+ const slug = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "POS";
+ const newId = `POS_${slug}_${Date.now().toString(36).slice(-3).toUpperCase()}`;
+ if (!Array.isArray(state.pointsOfSale)) state.pointsOfSale = [];
+ state.pointsOfSale.push({
+ id: newId,
+ centerId: "CTR_MAIN",
+ departmentId,
+ name,
+ minCoverage: 1
+ });
+ if (nameInput) nameInput.value = "";
+ saveState();
+ renderAll();
+ showToast(`Punto de venta "${name}" añadido.`);
+ });
+
+ document.getElementById("addShiftCodeForm")?.addEventListener("submit", (e) => {
+ e.preventDefault();
+ const codeInput = document.getElementById("newShiftCodeInput");
+ const schedInput = document.getElementById("newShiftScheduleInput");
+ const noctInput = document.getElementById("newShiftNoctInput");
+
+ const code = (codeInput?.value || "").trim().toUpperCase();
+ const schedule = (schedInput?.value || "").trim() || "Turno personalizado";
+ const defaultNocturnalHours = Math.max(0, Number(noctInput?.value) || 0);
+ if (!code) return;
+
+ if (!Array.isArray(state.shiftCodes)) state.shiftCodes = [];
+ const existingIdx = state.shiftCodes.findIndex(s => s.code === code);
+ const entry = {
+ code,
+ label: `${code} (${schedule})`,
+ schedule,
+ paidHours: 8,
+ defaultNocturnalHours,
+ isSplitShift: code.startsWith("TP"),
+ deptIds: ["ALL"],
+ posIds: []
+ };
+ if (existingIdx >= 0) {
+ state.shiftCodes[existingIdx] = entry;
+ } else {
+ state.shiftCodes.push(entry);
+ }
+ if (codeInput) codeInput.value = "";
+ if (schedInput) schedInput.value = "";
+ if (noctInput) noctInput.value = "0";
+ saveState();
+ renderAll();
+ showToast(`Código de turno "${code}" guardado.`);
  });
  }
 
@@ -5463,6 +6009,8 @@
 
  renderActiveRangesInSettings();
  renderAnnualHolidays14Inputs();
+ bindPosAndShiftManagerEvents();
+ renderPosAndShiftManagers();
  }
 
  document.getElementById("saveSettingsBtn").addEventListener("click", () => {
@@ -5509,10 +6057,10 @@
 
  document.getElementById("exportCsvBtn").addEventListener("click", () => {
  const dates = getDaysInYear(state.activeYear);
- const header = ["Trabajador", "Nombre", "Departamento", ...dates];
- const rows = state.workers.map(w => {
+ const header = ["Trabajador", "Nombre", "Departamento", "Punto de Venta", ...dates];
+ const rows = getFilteredWorkers().map(w => {
  const cells = dates.map(d => getCellEvaluation(w, d).effectiveShift);
- return [w.alias, w.name, w.dept, ...cells];
+ return [w.alias, w.name, getDepartmentNameById(w.departmentId), getPosNameById(w.posId), ...cells];
  });
  const csvContent = [header, ...rows]
  .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";"))
@@ -5536,6 +6084,7 @@
  "Trabajador",
  "Nombre",
  "Departamento",
+ "Punto de Venta",
  "Horas Trabajadas",
  "Horas Nocturnas",
  "Horas Extras",
@@ -5545,7 +6094,7 @@
  "Tope Anual Extras (h)"
  ];
 
- const rows = state.workers.map(w => {
+ const rows = getFilteredWorkers().map(w => {
  const calc = computeWorkerVariablesForRange(w, cycle.startDate, cycle.endDate);
  const annualOt = computeAnnualOvertimeAccumulated(w.id, cycle.year, cycle.endDate);
  return [
@@ -5556,7 +6105,8 @@
  isLocked ? "Liquidado" : "Abierto / Borrador",
  w.alias,
  w.name,
- w.dept,
+ getDepartmentNameById(w.departmentId),
+ getPosNameById(w.posId),
  calc.workedHours.toFixed(2).replace(".", ","),
  calc.nocturnalHours.toFixed(2).replace(".", ","),
  calc.overtimeHours.toFixed(2).replace(".", ","),
@@ -5603,6 +6153,10 @@
  state = {
  ...base,
  ...imported,
+ departments: Array.isArray(imported.departments) && imported.departments.length ? imported.departments : base.departments,
+ pointsOfSale: Array.isArray(imported.pointsOfSale) && imported.pointsOfSale.length ? imported.pointsOfSale : base.pointsOfSale,
+ shiftCodes: Array.isArray(imported.shiftCodes) && imported.shiftCodes.length ? imported.shiftCodes : base.shiftCodes,
+ currentUser: imported.currentUser || base.currentUser,
  config: {
  ...base.config,
  ...(imported.config || {}),
@@ -5632,7 +6186,6 @@
  reader.readAsText(file);
  });
 
- // Eventos de Informes
  document.getElementById("openReportsBtn").addEventListener("click", () => openReportsModal("FULL_ANNUAL", "ALL"));
  document.getElementById("rosterReportsBtn").addEventListener("click", () => openReportsModal("VACATIONS", "ALL"));
  document.getElementById("settingsReportsBtn").addEventListener("click", () => openReportsModal("FULL_ANNUAL", "ALL"));
@@ -5649,7 +6202,6 @@
  document.getElementById("exportReportCsvBtn").addEventListener("click", exportCurrentReportCsv);
  document.getElementById("printSingleReportBtn").addEventListener("click", printSingleReport);
 
- // Eventos de PDF Mensual
  document.getElementById("generateMonthPdfBtn").addEventListener("click", openMonthlyPdfModal);
  document.getElementById("unifiedMonthActionBtn")?.addEventListener("click", openMonthlyPdfModal);
  document.getElementById("printReportBtn").addEventListener("click", openMonthlyPdfModal);
@@ -5680,6 +6232,12 @@
  });
 
  document.getElementById("togglePeriodLockBtn").addEventListener("click", () => {
+ const isDirector = !state.currentUser || state.currentUser.role === "DIRECTOR";
+ const canLockPeriod = isDirector || Boolean(state.currentUser?.permissions?.canLockLiquidationPeriod);
+ if (!canLockPeriod) {
+ showToast("Solo Dirección puede cerrar o reabrir el período de liquidación.");
+ return;
+ }
  const cycle = getLiquidationCycle(state.activeYear, state.payrollMonth);
  if (!state.lockedPeriods) state.lockedPeriods = {};
  const nextLocked = !Boolean(state.lockedPeriods[cycle.key]);
@@ -5895,11 +6453,18 @@
  n += 1;
  candidateAlias = `NUEVO_${n}`;
  }
+ const activeDept = getEffectiveDepartmentFilter() === "ALL" ? "DEPT_SAL" : getEffectiveDepartmentFilter();
+ const defaultPosForDept = (state.pointsOfSale || []).find(p => p.departmentId === activeDept)?.id || "POS_DES";
+ const activePos = (state.activePosId && state.activePosId !== "ALL") ? state.activePosId : defaultPosForDept;
+ const posObj = (state.pointsOfSale || []).find(p => p.id === activePos);
+
  state.workers.push({
  id: candidateAlias,
  alias: candidateAlias,
  name: `Nuevo Trabajador ${n}`,
- dept: "DESAYUNADOR",
+ dept: posObj ? posObj.name.toUpperCase() : "DESAYUNADOR",
+ departmentId: activeDept,
+ posId: activePos,
  regime: "Rotativo 6*2",
  contractStatus: "ORDINARIO",
  baseShift: "M",
@@ -5923,7 +6488,7 @@
  });
 
  document.getElementById("newOverrideModalBtn").addEventListener("click", () => {
- const firstW = state.workers[0];
+ const firstW = getFilteredWorkers()[0] || state.workers[0];
  openOverrideModal(firstW ? firstW.id : "", state.inspectDate);
  });
 
@@ -5955,9 +6520,7 @@
  }
 
  // =====================================================================
- // ASISTENTE DE RELEVO / PREJUBILACIÓN — ARQUITECTURA EN 2 FASES
- // =====================================================================
- // ASISTENTE DE REPARTO DE DÍAS — PREJUBILACIÓN / RELEVO (v25.0.0)
+ // ASISTENTE DE REPARTO DE DÍAS — PREJUBILACIÓN / RELEVO
  // =====================================================================
  function computeRoundedPreRetireDays(pctJornada, durationYears, baseWorkDaysPerYear) {
  const baseDays = Number(baseWorkDaysPerYear) || Number(state.config?.targetWorkDaysPerYear) || 225;
@@ -6286,7 +6849,7 @@
  document.getElementById("prWizRegimeSelect").value = canonicalizeRegimeValue((plan && plan.regime) || w.regime, "Rotativo 6*2");
  document.getElementById("prWizLinkSDLM").checked = plan ? Boolean(plan.extSDLM) : (w.extSDLM !== undefined ? Boolean(w.extSDLM) : true);
  document.getElementById("prWizRestRule").value = (plan && plan.restRule) || w.preRetireRestRule || "RESPECT_REGIME";
- document.getElementById("prWizShiftSelect").value = (plan && plan.shift) || w.preRetireShift || (["M", "T", "LB3", "LB4", "FT", "TP"].includes(w.baseShift) ? w.baseShift : "M");
+ document.getElementById("prWizShiftSelect").value = (plan && plan.shift) || w.preRetireShift || (isWorkingShift(w.baseShift) ? w.baseShift : "M");
  document.getElementById("prWizReasonInput").value = (plan && plan.reason) || w.preRetireReason || "Acuerdo prejubilación — días útiles redondeados";
 
  const savedMonths = (plan && Array.isArray(plan.selectedMonths))
@@ -6313,7 +6876,7 @@
  if (!modal || !sel) return;
 
  sel.innerHTML = "";
- state.workers.forEach(w => {
+ getFilteredWorkers().forEach(w => {
  const opt = document.createElement("option");
  opt.value = w.id;
  const cnt = (w.preRetirePlan && Array.isArray(w.preRetirePlan.workDates)) ? ` (${w.preRetirePlan.workDates.length}d)` : "";
@@ -6322,8 +6885,8 @@
  });
 
  const targetId = preselectedWorkerId ||
- state.workers.find(w => w.contractStatus === "RELEVO_PREJUB")?.id ||
- state.workers[0]?.id || "";
+ getFilteredWorkers().find(w => w.contractStatus === "RELEVO_PREJUB")?.id ||
+ getFilteredWorkers()[0]?.id || "";
  if (targetId) sel.value = targetId;
 
  updatePreRetireWizardWorkerMeta();
@@ -6440,7 +7003,7 @@
  });
 
  // =====================================================================
- // CAPA DE SINCRONIZACIÓN CON GOOGLE APPS SCRIPT (gestor_turnos_estado_maestro.json)
+ // CAPA DE SINCRONIZACIÓN CON GOOGLE APPS SCRIPT
  // =====================================================================
  const SYNC_URL_STORAGE_KEY = "gestor_turnos_apps_script_url_v1";
  const SYNC_REV_STORAGE_KEY = "gestor_turnos_master_revision_v1";
@@ -6515,6 +7078,9 @@
  state = {
  ...base,
  ...incomingState,
+ departments: Array.isArray(incomingState.departments) && incomingState.departments.length ? incomingState.departments : base.departments,
+ pointsOfSale: Array.isArray(incomingState.pointsOfSale) && incomingState.pointsOfSale.length ? incomingState.pointsOfSale : base.pointsOfSale,
+ shiftCodes: Array.isArray(incomingState.shiftCodes) && incomingState.shiftCodes.length ? incomingState.shiftCodes : base.shiftCodes,
  config: {
  ...base.config,
  ...(incomingState.config || {}),
@@ -6684,7 +7250,6 @@
  });
  }
 
- // Envolver saveState() para guardar en localStorage y encolar sincronización con Drive si hay URL configurada
  const _localOnlySaveState = saveState;
  let _pushDebounceTimer = null;
  saveState = function () {
@@ -6697,7 +7262,6 @@
  }
  };
 
- // Inyectar panel de control de Sincronización Drive/Apps Script dentro de Configuración
  (function injectSyncControlsIntoSettings() {
  const settingsTab = document.getElementById("tab-settings");
  if (!settingsTab) return;
@@ -6777,7 +7341,7 @@
  // =====================================================================
  function getWorkerColorGroup(worker, year) {
  const y = Number(year) || state.activeYear || 2027;
- if (worker.dept === "FOOD TRUCK") {
+ if (worker.dept === "FOOD TRUCK" || worker.posId === "POS_FT") {
  return {
  key: "FT",
  label: "⬜ Food Truck (Gris)",
@@ -6834,6 +7398,7 @@
  if (yearLabel) yearLabel.textContent = String(year);
 
  const deptFilter = document.getElementById("vacDeptFilterSelect")?.value || "ALL";
+ const visibleWorkers = getFilteredWorkers();
 
  let totalAccruedAll = 0;
  let totalAssignedAll = 0;
@@ -6841,7 +7406,7 @@
  let totalFAll = 0;
  let totalFAAAll = 0;
 
- const workerSummaries = state.workers.map(w => {
+ const workerSummaries = visibleWorkers.map(w => {
  const vacInfo = calculateAnnualVacationEntitlement(w, year);
  const breakdown = computeWorkerShiftBreakdown(w, yearDays);
  const assignedV = breakdown.V;
@@ -6875,6 +7440,8 @@
  vacationDates: breakdown.vacationDates
  };
  });
+
+ renderVacationsDepartmentSummary(workerSummaries);
 
  const badge = document.getElementById("vacationsPendingBadge");
  if (badge) {
@@ -6929,7 +7496,7 @@
  const mCells = MONTH_NAMES.map((_, mIdx) => {
  const mDays = getDaysInMonth(year, mIdx);
  const mb = computeWorkerShiftBreakdown(ws.worker, mDays);
- const isFtOff = ws.worker.dept === "FOOD TRUCK" && (ftStartM <= ftEndM ? (mIdx < ftStartM || mIdx > ftEndM) : (mIdx < ftStartM && mIdx > ftEndM));
+ const isFtOff = (ws.worker.dept === "FOOD TRUCK" || ws.worker.posId === "POS_FT") && (ftStartM <= ftEndM ? (mIdx < ftStartM || mIdx > ftEndM) : (mIdx < ftStartM && mIdx > ftEndM));
  if (isFtOff) {
  return `<td class="py-2 px-1.5 text-center border-r border-slate-100 bg-slate-200 text-slate-700 font-bold text-[10px]">Gris</td>`;
  }
@@ -6944,7 +7511,7 @@
  }).join("");
  return `
  <tr class="hover:bg-slate-50">
- <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(ws.worker.alias)} <span class="text-[10px] font-normal text-slate-500">(${escapeHtml(ws.worker.dept === "LOBBY BAR" ? "LB" : (ws.worker.dept === "FOOD TRUCK" ? "FT" : "DES"))})</span></td>
+ <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(ws.worker.alias)} <span class="text-[10px] font-normal text-slate-500">(${escapeHtml(getPosShortBadge(ws.worker))})</span></td>
  <td class="py-2 px-2.5 whitespace-nowrap"><span class="inline-flex px-2 py-0.5 rounded border text-[10px] font-bold ${ws.group.badgeClass}">${escapeHtml(ws.group.label)}</span></td>
  ${mCells}
  </tr>
@@ -6966,7 +7533,7 @@
 
  mDays.forEach(dStr => {
  let anyVToday = false;
- state.workers.forEach(w => {
+ visibleWorkers.forEach(w => {
  if (getCellEvaluation(w, dStr).effectiveShift === "V") {
  workersOnVacThisMonth.add(w.alias);
  totalVDaysMonth++;
@@ -7046,7 +7613,7 @@
  tr.innerHTML = `
  <td class="py-2.5 px-3 whitespace-nowrap">
  <div class="font-bold text-slate-900">${escapeHtml(w.alias)}</div>
- <div class="text-[11px] text-slate-500">${escapeHtml(w.name)} • ${escapeHtml(w.dept)}</div>
+ <div class="text-[11px] text-slate-500">${escapeHtml(w.name)} • ${escapeHtml(getPosNameById(w.posId))}</div>
  </td>
  <td class="py-2.5 px-3 whitespace-nowrap">
  <span class="inline-flex px-2 py-0.5 rounded border text-[10px] font-bold ${ws.group.badgeClass}">${escapeHtml(ws.group.label)}</span>
@@ -7145,19 +7712,20 @@
  const year = Number(state.activeYear) || 2027;
  const yearDays = getDaysInYear(year);
  const header = [
- "Trabajador", "Nombre", "Área", "Grupo/Color", "Situación",
+ "Trabajador", "Nombre", "Departamento", "Punto de Venta", "Grupo/Color", "Situación",
  "Devengados (d)", "Inicio Vacaciones (10º)", "Fin Vacaciones (10º)",
  "Asignados (V)", "Saldo Pendiente (d)",
  "Inicio Festivos (11º)", "Fin Festivos (11º)", "Festivos Año (F)", "Arrastre Año Anterior (FAA)"
  ];
- const rows = state.workers.map(w => {
+ const rows = getFilteredWorkers().map(w => {
  const vacInfo = calculateAnnualVacationEntitlement(w, year);
  const b = computeWorkerShiftBreakdown(w, yearDays);
  const bal = Number((vacInfo.accruedTotal - b.V).toFixed(2));
  return [
  w.alias,
  w.name,
- w.dept,
+ getDepartmentNameById(w.departmentId),
+ getPosNameById(w.posId),
  getWorkerColorGroup(w, year).label,
  w.contractStatus || "ORDINARIO",
  vacInfo.accruedTotal.toFixed(2).replace(".", ","),
@@ -7178,8 +7746,156 @@
  showToast(`Reparto de vacaciones y festivos ${year} exportado en CSV.`);
  });
 
+function ensureVariablesSubmissionsState() {
+ if (!Array.isArray(state.variableSubmissions)) {
+ state.variableSubmissions = [];
+ }
+ return state.variableSubmissions;
+ }
+
+ function bindVariablesSubmissionEvents() {
+ if (bindVariablesSubmissionEvents._bound) return;
+ bindVariablesSubmissionEvents._bound = true;
+
+ document.getElementById("submitVariablesBatchBtn")?.addEventListener("click", () => {
+ const cycle = getLiquidationCycle(state.activeYear, state.payrollMonth);
+ const isLocked = Boolean(state.lockedPeriods && state.lockedPeriods[cycle.key]);
+renderVariablesSubmissionStatus(cycle);
+ if (isLocked) {
+ showToast(`El período ${cycle.monthName} ${cycle.year} está cerrado como Liquidado. Reábrelo si necesitas reenviar.`);
+ return;
+ }
+
+ const visibleWorkers = getFilteredWorkers();
+ const visibleIds = new Set(visibleWorkers.map(w => w.id));
+ const deptId = getEffectiveDepartmentFilter();
+ const deptName = getDepartmentNameById(deptId);
+
+ let entriesUpdated = 0;
+ (state.variableEntries || []).forEach(entry => {
+ if (
+ visibleIds.has(entry.workerId) &&
+ entry.date >= cycle.startDate &&
+ entry.date <= cycle.endDate &&
+ (entry.status || "Borrador") === "Borrador"
+ ) {
+ entry.status = "Validado";
+ entriesUpdated++;
+ }
+ });
+
+ let totalHours = 0;
+ let totalAmount = 0;
+ visibleWorkers.forEach(w => {
+ const calc = computeWorkerVariablesForRange(w, cycle.startDate, cycle.endDate);
+ totalHours += calc.overtimeHours + calc.holidayHours;
+ totalAmount += calc.estimatedAmount;
+ });
+
+ const submissions = ensureVariablesSubmissionsState();
+ const record = {
+ id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+ periodKey: cycle.key,
+ year: cycle.year,
+ monthIndex0: cycle.monthIndex0,
+ startDate: cycle.startDate,
+ endDate: cycle.endDate,
+ departmentId: deptId,
+ departmentName: deptName,
+ workerCount: visibleWorkers.length,
+ entriesValidated: entriesUpdated,
+ extraAndHolidayHours: Number(totalHours.toFixed(2)),
+ estimatedAmount: Number(totalAmount.toFixed(2)),
+ sentAt: new Date().toISOString(),
+ sentBy: state.currentUser?.name || "Dirección"
+ };
+ submissions.unshift(record);
+ if (submissions.length > 60) submissions.length = 60;
+
+ saveState();
+ renderVariablesTab();
+ showToast(
+ `Variables 16→15 enviadas (${deptName}, ${cycle.startDate} → ${cycle.endDate}): ${entriesUpdated} borrador(es) validado(s) • ${formatMoneyES(totalAmount)}.`
+ );
+ });
+ }
+
+ function renderVariablesSubmissionStatus(cycle) {
+ bindVariablesSubmissionEvents();
+ const metaEl = document.getElementById("variablesSubmissionMeta");
+ if (!metaEl || !cycle) return;
+
+ const deptId = getEffectiveDepartmentFilter();
+ const submissions = ensureVariablesSubmissionsState();
+ const lastMatch = submissions.find(
+ s => s.periodKey === cycle.key && (s.departmentId === deptId || s.departmentId === "ALL" || deptId === "ALL")
+ );
+
+ if (!lastMatch) {
+ metaEl.textContent = `Envío 16→15: pendiente de remitir para ${getDepartmentNameById(deptId)} en este ciclo.`;
+ return;
+ }
+
+ const dtStr = new Date(lastMatch.sentAt).toLocaleString("es-ES", {
+ dateStyle: "short",
+ timeStyle: "short"
+ });
+ metaEl.textContent = `Último envío 16→15: ${dtStr} por ${lastMatch.sentBy} (${lastMatch.departmentName} • ${lastMatch.entriesValidated} validados • ${formatMoneyES(lastMatch.estimatedAmount)}).`;
+ }
+
+ function renderVacationsDepartmentSummary(workerSummaries) {
+ const grid = document.getElementById("vacDeptSummaryGrid");
+ if (!grid) return;
+
+ const byDept = new Map();
+ (workerSummaries || []).forEach(ws => {
+ const dId = ws.worker.departmentId || "DEPT_SAL";
+ const dName = getDepartmentNameById(dId);
+ if (!byDept.has(dId)) {
+ byDept.set(dId, {
+ id: dId,
+ name: dName,
+ count: 0,
+ accrued: 0,
+ assignedV: 0,
+ balance: 0,
+ holidaysF: 0
+ });
+ }
+ const agg = byDept.get(dId);
+ agg.count++;
+ agg.accrued = Number((agg.accrued + ws.accrued).toFixed(2));
+ agg.assignedV += ws.assignedV;
+ agg.balance = Number((agg.balance + ws.balance).toFixed(2));
+ agg.holidaysF += ws.countF;
+ });
+
+ if (!byDept.size) {
+ grid.innerHTML = `<div class="text-slate-500">Sin trabajadores en el filtro actual.</div>`;
+ return;
+ }
+
+ grid.innerHTML = Array.from(byDept.values()).map(item => `
+ <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+ <div class="flex items-center justify-between gap-2">
+ <span class="font-bold text-slate-900 truncate">${escapeHtml(item.name)}</span>
+ <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-700">${item.count} emp.</span>
+ </div>
+ <div class="text-[11px] text-slate-600 flex items-center justify-between">
+ <span>Deveng.: <strong>${item.accrued.toFixed(1).replace(".", ",")} d</strong></span>
+ <span>Asig. V: <strong>${item.assignedV} d</strong></span>
+ </div>
+ <div class="text-[11px] flex items-center justify-between">
+ <span class="${item.balance > 0 ? "text-amber-800 font-bold" : "text-emerald-800 font-bold"}">Saldo V: ${item.balance.toFixed(1).replace(".", ",")} d</span>
+ <span class="text-rose-800 font-semibold">Fest. F: ${item.holidaysF} d</span>
+ </div>
+ </div>
+ `).join("");
+ }
+
  function renderAll() {
  clearWeeklyAssignmentCache();
+ renderContextFiltersBar();
  document.getElementById("yearSelect").value = String(state.activeYear);
  if (state.viewMode === "year") {
  document.getElementById("viewYearBtn").className = "px-3 py-1.5 rounded-md text-xs font-semibold transition bg-white text-slate-900 shadow-sm cursor-pointer";
@@ -7198,7 +7914,6 @@
  renderVariablesTab();
  renderSettingsTab();
  }
-
 
  // =====================================================================
  // COMPROBADOR DE NUEVA VERSIÓN REMOTA (version.json)
@@ -7249,6 +7964,12 @@
  }
 
  async function checkForAppUpdate(silentIfSame = true) {
+ if (window.location.protocol === "file:") {
+ if (!silentIfSame) {
+ showToast("Comprobación de versión disponible cuando la app esté abierta desde la URL web.");
+ }
+ return;
+ }
  try {
  const sep = REMOTE_VERSION_URL.includes("?") ? "&" : "?";
  const res = await fetch(`${REMOTE_VERSION_URL}${sep}t=${Date.now()}`, {

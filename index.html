@@ -820,7 +820,22 @@
  <div id="deptManagerList" class="space-y-1.5 text-xs"></div>
  </div>
 
-<!-- Gestión de Puntos de Venta y Códigos de Turno -->
+<!-- Usuarios y permisos (solo director) -->
+ <div id="usersManagerCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Usuarios y permisos</h2>
+ <p class="text-xs text-slate-500">Elige qué departamentos dirige cada jefe y si puede ver y rellenar el sueldo bruto anual. Cada cambio se guarda con su botón.</p>
+ </div>
+ <div class="flex items-center gap-2">
+ <span id="usersLimitInfo" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+ <button type="button" id="usersRefreshBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Actualizar</button>
+ </div>
+ </div>
+ <div id="usersManagerList" class="space-y-2 text-xs"></div>
+ </div>
+
+ <!-- Gestión de Puntos de Venta y Códigos de Turno -->
  <div id="deptPosShiftManagerCard" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
  <div>
@@ -6003,6 +6018,7 @@ function renderPosAndShiftManagers() {
  bindPosAndShiftManagerEvents();
  bindDeptManagerEvents();
  renderDeptManager();
+ renderUsersManager();
  renderPosAndShiftManagers();
  }
 
@@ -8418,6 +8434,147 @@ renderVariablesSubmissionStatus(cycle);
  sbSalaryTimer = setTimeout(sbSyncSalaries, 600);
  }
 
+
+ // =====================================================================
+ // USUARIOS Y PERMISOS (solo director)
+ // Edita los accesos que ya existen en la base: rol, activo, departamentos, centros y permisos.
+ // =====================================================================
+ const SB_USERS_TABLE = "usuarios_accesos";
+ const sbUsers = { rows: [], centros: [], loaded: false, loading: false, error: null };
+ const SB_USER_ROLES = [
+ ["encargado_centro", "Jefe / encargado"],
+ ["rrhh", "RRHH"],
+ ["lectura", "Solo lectura"],
+ ["admin_empresa", "Director (administrador)"]
+ ];
+
+ function sbUsersActive() {
+ return !!(sb && sbCtx && sbReady && sbCtx.rol === "admin_empresa");
+ }
+
+ async function sbUsersLoad() {
+ if (!sbUsersActive() || sbUsers.loading) return;
+ sbUsers.loading = true;
+ sbUsers.error = null;
+ try {
+ const u = await sb.from(SB_USERS_TABLE)
+ .select("user_id, rol, activo, nombre_visible, centros_permitidos_ids, permisos_extra")
+ .eq("empresa_id", sbCtx.empresaId);
+ if (u.error) throw u.error;
+ const c = await sb.from("puntos_venta").select("id, nombre").eq("empresa_id", sbCtx.empresaId).eq("activo", true);
+ if (c.error) throw c.error;
+ sbUsers.rows = (u.data || []).slice().sort((a, b) => String(a.nombre_visible || "~").localeCompare(String(b.nombre_visible || "~")));
+ sbUsers.centros = c.data || [];
+ sbUsers.loaded = true;
+ } catch (err) {
+ sbUsers.error = sbEnvioMsg(err);
+ } finally {
+ sbUsers.loading = false;
+ }
+ renderUsersManager();
+ }
+
+ function sbUserDeptOptions(assigned) {
+ const opts = (state.departments || []).map((d) => ({ id: d.id, name: d.name, unknown: false }));
+ (assigned || []).forEach((id) => {
+ if (id && id !== "ALL" && !opts.some((o) => o.id === id)) opts.push({ id, name: id, unknown: true });
+ });
+ return opts;
+ }
+
+ function renderUsersManager() {
+ const card = document.getElementById("usersManagerCard");
+ if (!card) return;
+ if (!sbUsersActive()) { card.classList.add("hidden"); return; }
+ card.classList.remove("hidden");
+ const listEl = document.getElementById("usersManagerList");
+ const info = document.getElementById("usersLimitInfo");
+ if (!sbUsers.loaded && !sbUsers.loading && !sbUsers.error) { sbUsersLoad(); }
+ const activos = sbUsers.rows.filter((r) => r.activo).length;
+ if (info) info.textContent = sbCtx.maxUsuarios ? activos + " de " + sbCtx.maxUsuarios + " usuarios del plan" : activos + (activos === 1 ? " usuario activo" : " usuarios activos");
+ if (sbUsers.error) { listEl.innerHTML = '<div class="text-rose-700 font-semibold">No se pudo cargar la lista: ' + escapeHtml(sbUsers.error) + "</div>"; return; }
+ if (!sbUsers.loaded) { listEl.innerHTML = '<div class="text-slate-500">Cargando usuarios…</div>'; return; }
+ listEl.innerHTML = "";
+ sbUsers.rows.forEach((r) => {
+ const px = r.permisos_extra || {};
+ const isSelf = r.user_id === sbCtx.userId;
+ const assigned = Array.isArray(px.departamentos) ? px.departamentos : [];
+ const centrosSel = Array.isArray(r.centros_permitidos_ids) ? r.centros_permitidos_ids : null;
+ const row = document.createElement("div");
+ row.className = "bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2";
+ row.dataset.userId = r.user_id;
+ const roleOpts = SB_USER_ROLES.map((x) => '<option value="' + x[0] + '"' + (x[0] === r.rol ? " selected" : "") + ">" + x[1] + "</option>").join("");
+ const deptChecks = sbUserDeptOptions(assigned).map((o) => '<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-300"><input type="checkbox" data-u-dept="' + escapeAttr(o.id) + '"' + (assigned.indexOf(o.id) !== -1 ? " checked" : "") + " /> " + escapeHtml(o.name) + (o.unknown ? " (no existe)" : "") + "</label>").join("");
+ const centroChecks = sbUsers.centros.length > 1 ? sbUsers.centros.map((c) => '<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-300"><input type="checkbox" data-u-centro="' + escapeAttr(c.id) + '"' + (centrosSel && centrosSel.indexOf(c.id) !== -1 ? " checked" : "") + " /> " + escapeHtml(c.nombre) + "</label>").join("") : "";
+ row.innerHTML =
+ '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
+ '<input type="text" maxlength="60" data-u-name value="' + escapeAttr(r.nombre_visible || "") + '" placeholder="Nombre (sin nombre)" class="sm:col-span-5 px-2 py-1 rounded border border-slate-300 bg-white font-bold text-slate-900" />' +
+ '<select data-u-rol class="sm:col-span-4 px-2 py-1 rounded border border-slate-300 bg-white font-semibold"' + (isSelf ? " disabled" : "") + ">" + roleOpts + "</select>" +
+ '<label class="sm:col-span-3 inline-flex items-center gap-1 font-semibold"><input type="checkbox" data-u-activo' + (r.activo ? " checked" : "") + (isSelf ? " disabled" : "") + " /> Activo</label>" +
+ "</div>" +
+ '<div data-u-jefe class="space-y-2">' +
+ '<div><div class="text-[11px] font-bold text-slate-600 mb-1">Departamentos que dirige <span class="font-normal text-slate-500">(sin marcar = todos)</span></div><div class="flex flex-wrap gap-1.5">' + (deptChecks || '<span class="text-slate-500">No hay departamentos en este centro.</span>') + "</div></div>" +
+ '<div class="flex flex-wrap gap-x-4 gap-y-1">' +
+ '<label class="inline-flex items-center gap-1 font-semibold"><input type="checkbox" data-u-sueldos' + (px.ver_sueldos === true ? " checked" : "") + " /> Ver sueldo bruto anual</label>" +
+ '<label class="inline-flex items-center gap-1 font-semibold"><input type="checkbox" data-u-cierre' + (px.cerrar_nomina === true ? " checked" : "") + " /> Cerrar nómina</label>" +
+ "</div></div>" +
+ (centroChecks ? '<div><div class="text-[11px] font-bold text-slate-600 mb-1">Centros a los que accede <span class="font-normal text-slate-500">(sin marcar = todos)</span></div><div class="flex flex-wrap gap-1.5">' + centroChecks + "</div></div>" : "") +
+ '<div class="flex items-center justify-between gap-2"><span class="text-[11px] text-slate-500">' + (isSelf ? "Eres tú: tu rol y tu estado no se pueden cambiar aquí." : "Identificador " + escapeHtml(String(r.user_id).slice(0, 8))) + "</span>" +
+ '<button type="button" data-u-save class="px-3 py-1 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Guardar</button></div>';
+ listEl.appendChild(row);
+ const rolSel = row.querySelector("[data-u-rol]");
+ const jefeBox = row.querySelector("[data-u-jefe]");
+ const syncRole = () => { jefeBox.classList.toggle("hidden", rolSel.value !== "encargado_centro"); };
+ rolSel.addEventListener("change", syncRole);
+ syncRole();
+ row.querySelector("[data-u-save]").addEventListener("click", () => sbUserSave(r, row));
+ });
+ }
+
+ async function sbUserSave(r, row) {
+ if (!sbUsersActive()) return;
+ const isSelf = r.user_id === sbCtx.userId;
+ const rol = isSelf ? r.rol : row.querySelector("[data-u-rol]").value;
+ const activo = isSelf ? true : row.querySelector("[data-u-activo]").checked;
+ const nombre = String(row.querySelector("[data-u-name]").value || "").trim().slice(0, 60);
+ const px = { ...(r.permisos_extra || {}) };
+ if (rol === "encargado_centro") {
+ px.departamentos = Array.from(row.querySelectorAll("[data-u-dept]")).filter((x) => x.checked).map((x) => x.dataset.uDept);
+ px.ver_sueldos = row.querySelector("[data-u-sueldos]").checked;
+ px.cerrar_nomina = row.querySelector("[data-u-cierre]").checked;
+ }
+ let centros = null;
+ const cs = Array.from(row.querySelectorAll("[data-u-centro]"));
+ if (cs.length) {
+ const marked = cs.filter((x) => x.checked).map((x) => x.dataset.uCentro);
+ centros = marked.length && marked.length < cs.length ? marked : null;
+ } else if (Array.isArray(r.centros_permitidos_ids)) {
+ centros = r.centros_permitidos_ids;
+ }
+ const btn = row.querySelector("[data-u-save]");
+ btn.disabled = true;
+ try {
+ const res = await sb.from(SB_USERS_TABLE)
+ .update({ rol, activo, nombre_visible: nombre || null, permisos_extra: px, centros_permitidos_ids: centros })
+ .eq("empresa_id", sbCtx.empresaId)
+ .eq("user_id", r.user_id)
+ .select("user_id");
+ if (res.error) throw res.error;
+ if (!res.data || !res.data.length) throw new Error("No se guardó ningún cambio.");
+ r.rol = rol; r.activo = activo; r.nombre_visible = nombre || null; r.permisos_extra = px; r.centros_permitidos_ids = centros;
+ showToast("Usuario guardado. Los cambios se aplican la próxima vez que esa persona entre.");
+ } catch (err) {
+ showToast("No se pudo guardar el usuario (" + sbEnvioMsg(err) + ").");
+ } finally {
+ btn.disabled = false;
+ renderUsersManager();
+ }
+ }
+
+ document.addEventListener("click", (e) => {
+ if (e.target && e.target.id === "usersRefreshBtn") { sbUsers.loaded = false; sbUsers.error = null; renderUsersManager(); }
+ });
+
  function sbBlankState() {
  const base = createInitialState();
  return {
@@ -8536,7 +8693,7 @@ renderVariablesSubmissionStatus(cycle);
  }
  const access = acc.data[0];
  const emp = await sb.from("empresas")
- .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa, estado_suscripcion, fecha_fin_prueba, max_departamentos, max_pv_por_departamento")
+ .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa, estado_suscripcion, fecha_fin_prueba, max_departamentos, max_pv_por_departamento, max_usuarios")
  .eq("id", access.empresa_id)
  .maybeSingle();
  if (emp.error) throw emp.error;
@@ -8582,8 +8739,9 @@ renderVariablesSubmissionStatus(cycle);
  subTrial: sub.enPrueba,
  subDias: sub.dias,
  maxDepartamentos: emp.data.max_departamentos || null,
+ maxUsuarios: emp.data.max_usuarios || null,
  maxPvPorDepto: emp.data.max_pv_por_departamento || null,
- canEditSalaries: access.rol === "admin_empresa" || access.rol === "rrhh",
+ canEditSalaries: access.rol === "admin_empresa" || access.rol === "rrhh" || (access.rol === "encargado_centro" && (access.permisos_extra || {}).ver_sueldos === true),
  canViewSalaries: access.rol === "admin_empresa" || access.rol === "rrhh" || (access.rol === "encargado_centro" && (access.permisos_extra || {}).ver_sueldos === true),
  nombreVisible: access.nombre_visible || "",
  permisosExtra: access.permisos_extra || {},

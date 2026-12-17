@@ -802,6 +802,24 @@
  ===================================================================== -->
  <section id="tab-settings" class="tab-panel hidden space-y-5">
  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+<!-- Gestión de Departamentos -->
+ <div id="deptManagerCard" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Departamentos del centro</h2>
+ <p class="text-xs text-slate-500">Crea, renombra o elimina departamentos (Recepción, Cocina, RRHH, etc.). Cada uno puede tener sus puntos de venta y su jefe.</p>
+ </div>
+ <span id="deptLimitInfo" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+ </div>
+ <form id="addDeptForm" class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+ <input id="newDeptNameInput" type="text" required maxlength="40" placeholder="Nombre (ej. Spa)" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+ <input id="newDeptCodeInput" type="text" maxlength="5" placeholder="Código (SPA)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold uppercase" />
+ <button type="submit" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 transition cursor-pointer">+ Añadir departamento</button>
+ <button type="button" id="deptLoadTemplateBtn" class="px-3 py-1.5 rounded-lg font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 transition cursor-pointer">Cargar plantilla de hotel</button>
+ </form>
+ <div id="deptManagerList" class="space-y-1.5 text-xs"></div>
+ </div>
+
 <!-- Gestión de Puntos de Venta y Códigos de Turno -->
  <div id="deptPosShiftManagerCard" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
@@ -1905,6 +1923,54 @@
  return Boolean(currentUser.permissions && currentUser.permissions.canViewAnnualGrossSalary);
  }
 
+ // Estado inicial neutro: un solo departamento. Cada empresa construye el suyo (o carga la plantilla de hotel).
+ function buildBlankDepartmentsAndPos(centerId = "CTR_MAIN") {
+ return {
+ departments: [{ id: "DEPT_DIR", centerId, name: "Dirección", shortCode: "DIR" }],
+ pointsOfSale: [{ id: "POS_DIR", centerId, departmentId: "DEPT_DIR", name: "Dirección", minCoverage: 1 }]
+ };
+ }
+
+ // Plantilla de hotel que el administrador puede cargar desde Configuración
+ function buildHotelTemplateDepartmentsAndPos(centerId = "CTR_MAIN") {
+ const base = buildDefaultDepartmentsAndPos(centerId);
+ const departments = [
+ { id: "DEPT_DIR", centerId, name: "Dirección", shortCode: "DIR" },
+ { id: "DEPT_RRH", centerId, name: "RRHH", shortCode: "RRHH" },
+ ...base.departments
+ ];
+ const pointsOfSale = [
+ { id: "POS_DIR", centerId, departmentId: "DEPT_DIR", name: "Dirección", minCoverage: 1 },
+ { id: "POS_RRH", centerId, departmentId: "DEPT_RRH", name: "RRHH", minCoverage: 1 },
+ ...base.pointsOfSale
+ ];
+ return { departments, pointsOfSale };
+ }
+
+ // Datos antiguos con empleados pero sin departamentos guardados: conservan los de hotel de siempre
+ function sbLegacyStructure(incoming, base) {
+ const hasWorkers = incoming && Array.isArray(incoming.workers) && incoming.workers.length > 0;
+ const legacy = hasWorkers ? buildDefaultDepartmentsAndPos("CTR_MAIN") : null;
+ return {
+ departments: Array.isArray(incoming && incoming.departments) && incoming.departments.length ? incoming.departments : (legacy ? legacy.departments : base.departments),
+ pointsOfSale: Array.isArray(incoming && incoming.pointsOfSale) && incoming.pointsOfSale.length ? incoming.pointsOfSale : (legacy ? legacy.pointsOfSale : base.pointsOfSale)
+ };
+ }
+
+ function sbDefaultDeptId() {
+ try { const d = (state && state.departments) || []; return d.some((x) => x.id === "DEPT_SAL") ? "DEPT_SAL" : (d.length ? d[0].id : "DEPT_SAL"); } catch (e) { return "DEPT_SAL"; }
+ }
+ function sbDefaultPosIdFor(deptId) {
+ try {
+ const ps = (state && state.pointsOfSale) || [];
+ const p = ps.find((x) => x.departmentId === deptId) || ps[0];
+ return p ? p.id : "POS_DES";
+ } catch (e) { return "POS_DES"; }
+ }
+ function sbPosExists(posId) {
+ try { return ((state && state.pointsOfSale) || []).some((p) => p.id === posId); } catch (e) { return true; }
+ }
+
  function buildDefaultDepartmentsAndPos(centerId = "CTR_MAIN") {
  const departments = [
  { id: "DEPT_REC", centerId, name: "Recepción", shortCode: "REC" },
@@ -1930,10 +1996,14 @@
 
  function migrateLegacyWorkerToHierarchy(worker, fallbackPosId = "POS_DES") {
  const legacyDept = String(worker.dept || "").toUpperCase();
- let departmentId = worker.departmentId || "DEPT_SAL";
- let posId = worker.posId || fallbackPosId;
+ let departmentId = worker.departmentId || sbDefaultDeptId();
+ let posId = worker.posId || (sbPosExists(fallbackPosId) ? fallbackPosId : sbDefaultPosIdFor(departmentId));
 
- if (!worker.departmentId || !worker.posId) {
+ if (worker.departmentId && !worker.posId) {
+ // Tiene departamento pero no punto de venta: se queda en su departamento y toma uno de sus puntos de venta
+ const inDept = ((typeof state !== "undefined" && state && state.pointsOfSale) || []).find((p) => p.departmentId === departmentId);
+ if (inDept) posId = inDept.id;
+ } else if (!worker.departmentId || !worker.posId) {
  if (legacyDept === "LOBBY BAR") {
  departmentId = "DEPT_SAL";
  posId = "POS_LB";
@@ -2206,300 +2276,8 @@
  }
 
  function createInitialState() {
- const { departments, pointsOfSale } = buildDefaultDepartmentsAndPos("CTR_MAIN");
- const initialWorkers = [
- {
- id: "PILI",
- alias: "PILI",
- name: "Pilar Montero Cote",
- dept: "DESAYUNADOR",
- regime: "Fijo Sab-Dom",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-27",
- extSDLM: false,
- flexible: false,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-08-01",
- vacEnd: "2027-08-30",
- festStart: "2027-01-12",
- festEnd: "2027-01-29",
- notes: "Agosto (Naranja) • Fijo Sab-Dom • Ordinario (Todo el año) • Ancla 27/12/2026"
- },
- {
- id: "CARMEN.J",
- alias: "CARMEN.J",
- name: "Carmen Jiménez Carranza",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-25",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-08-01",
- vacEnd: "2027-08-30",
- festStart: "2027-02-03",
- festEnd: "2027-02-20",
- notes: "Agosto (Naranja) • Rotativo 6*2 • Ordinario (Todo el año) • Ancla 25/12/2026"
- },
- {
- id: "LUIS",
- alias: "LUIS",
- name: "Luis Dueñas",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-24",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.5,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-06-01",
- vacEnd: "2027-06-30",
- festStart: "2026-12-23",
- festEnd: "2027-01-06",
- notes: "Junio (Verde) • Fiestas Nav/Año Nuevo/Reyes escalonado con Caty • Arrastre interanual • Ancla 24/12/2026"
- },
- {
- id: "DANIEL",
- alias: "DANIEL",
- name: "Daniel Alejandro Orozco Molazo",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-26",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-09-01",
- vacEnd: "2027-09-30",
- festStart: "2027-12-01",
- festEnd: "2027-12-18",
- notes: "Septiembre (Morado) • Rotativo 6*2 • Ordinario (Todo el año) • Ancla 26/12/2026"
- },
- {
- id: "SANTANA",
- alias: "SANTANA",
- name: "Enrique Santana",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "RELEVO_PREJUB",
- baseShift: "M",
- anchorDate: "2026-12-26",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.5,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- preRetireFrom: "2027-03-12",
- preRetireSporadicDays: true,
- preRetirePlan: null,
- vacStart: "",
- vacEnd: "",
- festStart: "",
- festEnd: "",
- notes: "Prejubilación activa • Ordinario hasta 11/03/2027; desde 12/03/2027 sigue trabajando según días pactados • Ancla 26/12/2026"
- },
- {
- id: "RELEVO.S",
- alias: "RELEVO.S",
- name: "Relevo Santana",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "RELEVO_PREJUB",
- baseShift: "M",
- anchorDate: "2026-12-26",
- extSDLM: true,
- flexible: false,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-03-12",
- activeTo: "2027-12-31",
- activeRangesText: "Desde 12/03/2027",
- preRetirePlan: null,
- vacStart: "2027-07-01",
- vacEnd: "2027-07-30",
- festStart: "",
- festEnd: "",
- notes: "Julio (Azul) • Posicionado tras SANTANA • Relevo desde 12/03/2027 manteniendo la rueda • Ancla 26/12/2026"
- },
- {
- id: "ALEJANDRA",
- alias: "ALEJANDRA",
- name: "Alejandra",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "COBERTURA_BAJA",
- baseShift: "M",
- anchorDate: "2026-12-30",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Desde 01/01/2027",
- vacStart: "2027-07-01",
- vacEnd: "2027-07-30",
- festStart: "",
- festEnd: "",
- notes: "Julio (Azul) • Cubre baja de CARMEN.J desde 01/01/2027 • Ancla 30/12/2026"
- },
- {
- id: "CATY",
- alias: "CATY",
- name: "Caty",
- dept: "LOBBY BAR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "LB3_LB4_ROT",
- anchorDate: "2026-12-30",
- extSDLM: true,
- flexible: true,
- hourlyRate: 13.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-06-01",
- vacEnd: "2027-06-30",
- festStart: "2026-12-26",
- festEnd: "2027-01-08",
- notes: "Junio (Verde) • Lobby Bar • Fiestas Nav/Año Nuevo/Reyes escalonado con Luis • Ancla 30/12/2026"
- },
- {
- id: "CARLOS",
- alias: "CARLOS",
- name: "Carlos",
- dept: "LOBBY BAR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "LB3_LB4_ROT",
- anchorDate: "2026-12-28",
- extSDLM: true,
- flexible: true,
- hourlyRate: 13.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-07-01",
- vacEnd: "2027-07-30",
- festStart: "2027-11-08",
- festEnd: "2027-11-25",
- notes: "Julio (Azul) • Lobby Bar • Turno base LB4 • Ancla 28/12/2026"
- },
- {
- id: "HUGO",
- alias: "HUGO",
- name: "Hugo",
- dept: "DESAYUNADOR",
- regime: "Fijo Sab-Dom",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-27",
- extSDLM: false,
- flexible: true,
- hourlyRate: 12.5,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-08-01",
- vacEnd: "2027-08-30",
- festStart: "2027-02-11",
- festEnd: "2027-02-28",
- notes: "Agosto (Naranja) • Fijo Sab-Dom • Flexible para adaptar descansos y reforzar picos • Ancla 27/12/2026"
- },
- {
- id: "CHAFIK",
- alias: "CHAFIK",
- name: "Chafik",
- dept: "DESAYUNADOR",
- regime: "Rotativo 6*2",
- contractStatus: "ORDINARIO",
- baseShift: "M",
- anchorDate: "2026-12-27",
- extSDLM: true,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- vacStart: "2027-07-01",
- vacEnd: "2027-07-30",
- festStart: "2027-01-14",
- festEnd: "2027-01-31",
- notes: "Julio (Azul) • Rotativo 6*2 Flexible / Refuerzo • Ordinario (Todo el año) • Ancla 27/12/2026"
- },
- {
- id: "FERRARI",
- alias: "FERRARI",
- name: "Ferrari",
- dept: "DESAYUNADOR",
- regime: "Fijo Jue-Vie",
- contractStatus: "RELEVO_PREJUB",
- baseShift: "M",
- anchorDate: "2026-12-25",
- extSDLM: false,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-01-01",
- activeTo: "2027-12-31",
- activeRangesText: "Todo el año (01/01/2027 - 31/12/2027)",
- preRetirePlan: null,
- vacStart: "",
- vacEnd: "",
- festStart: "",
- festEnd: "",
- notes: "Prejubilación activa • Conservado en plantilla activa mientras sigue viniendo a trabajar • Ancla 25/12/2026"
- },
- {
- id: "FOOD_TRUCK",
- alias: "FOOD_TRUCK",
- name: "Puesto Food Truck (Mar–Oct)",
- dept: "FOOD TRUCK",
- regime: "Rotativo 6*2",
- contractStatus: "OTROS_CONTRATOS",
- baseShift: "FT",
- anchorDate: "2027-02-26",
- extSDLM: false,
- flexible: true,
- hourlyRate: 12.0,
- nocturnalByShift: { M: 0, LB3: 1, LB4: 2, FT: 0, TP: 0 },
- activeFrom: "2027-03-01",
- activeTo: "2027-10-31",
- activeRangesText: "01/03/2027 - 31/10/2027",
- vacStart: "2027-08-01",
- vacEnd: "2027-08-20",
- festStart: "",
- festEnd: "",
- notes: "Food Truck temporada Mar–Oct (Gris Nov–Feb inactivo) • Vacaciones proporcionales / liquidación editable"
- }
- ].map(w => migrateLegacyWorkerToHierarchy(w, "POS_DES"));
+ const { departments, pointsOfSale } = buildBlankDepartmentsAndPos("CTR_MAIN");
+ const initialWorkers = [];
 
  return {
  activeYear: 2027,
@@ -2667,13 +2445,7 @@ const _weeklyFtCache = new Map();
  if (!raw) return base;
  const parsed = JSON.parse(raw);
 
- const departments = Array.isArray(parsed.departments) && parsed.departments.length
- ? parsed.departments
- : base.departments;
-
- const pointsOfSale = Array.isArray(parsed.pointsOfSale) && parsed.pointsOfSale.length
- ? parsed.pointsOfSale
- : base.pointsOfSale;
+ const { departments, pointsOfSale } = sbLegacyStructure(parsed, base);
 
  const shiftCodes = Array.isArray(parsed.shiftCodes) && parsed.shiftCodes.length
  ? parsed.shiftCodes
@@ -5136,7 +4908,7 @@ const _weeklyFtCache = new Map();
 
  const posOptionsHtml = (state.pointsOfSale || []).map(p => {
  const deptName = getDepartmentNameById(p.departmentId);
- const isSelected = (w.posId || "POS_DES") === p.id;
+ const isSelected = (w.posId || sbDefaultPosIdFor(w.departmentId)) === p.id;
  return `<option value="${escapeAttr(p.id)}" ${isSelected ? "selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(deptName)})</option>`;
  }).join("");
 
@@ -5887,6 +5659,124 @@ const _weeklyFtCache = new Map();
  });
  }
 
+function sbDeptCanEdit() {
+ const u = state.currentUser;
+ return !!(u && u.permissions && u.permissions.manageDeptStructureAndShifts);
+ }
+
+ function sbDeptSlug(name) {
+ return String(name || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "DEP";
+ }
+
+ function sbAddDepartment(name, code) {
+ const depts = state.departments || (state.departments = []);
+ const max = sbCtx && sbCtx.maxDepartamentos;
+ if (max && depts.length >= max) {
+ showToast("Tu plan permite hasta " + max + " departamentos por centro. Contacta con GesTur para ampliarlo.");
+ return null;
+ }
+ const clean = String(name || "").trim();
+ if (!clean) return null;
+ if (depts.some((d) => String(d.name).trim().toLowerCase() === clean.toLowerCase())) {
+ showToast("Ya existe un departamento con ese nombre.");
+ return null;
+ }
+ let id = "DEPT_" + sbDeptSlug(clean);
+ while (depts.some((d) => d.id === id)) id += "_" + Date.now().toString(36).slice(-3).toUpperCase();
+ const dept = { id, centerId: "CTR_MAIN", name: clean, shortCode: (String(code || "").trim() || sbDeptSlug(clean).slice(0, 3)).toUpperCase().slice(0, 5) };
+ depts.push(dept);
+ if (!Array.isArray(state.pointsOfSale)) state.pointsOfSale = [];
+ state.pointsOfSale.push({ id: "POS_" + sbDeptSlug(clean) + "_" + Date.now().toString(36).slice(-3).toUpperCase(), centerId: "CTR_MAIN", departmentId: id, name: clean, minCoverage: 1 });
+ return dept;
+ }
+
+ function sbLoadHotelTemplate() {
+ const tpl = buildHotelTemplateDepartmentsAndPos("CTR_MAIN");
+ const max = sbCtx && sbCtx.maxDepartamentos;
+ const maxPv = sbCtx && sbCtx.maxPvPorDepto;
+ let added = 0, skipped = 0;
+ tpl.departments.forEach((d) => {
+ if ((state.departments || []).some((x) => x.id === d.id)) return;
+ if (max && (state.departments || []).length >= max) { skipped++; return; }
+ state.departments.push(d);
+ added++;
+ });
+ tpl.pointsOfSale.forEach((p) => {
+ if ((state.pointsOfSale || []).some((x) => x.id === p.id)) return;
+ if (!(state.departments || []).some((x) => x.id === p.departmentId)) return;
+ if (maxPv && state.pointsOfSale.filter((x) => x.departmentId === p.departmentId).length >= maxPv) return;
+ state.pointsOfSale.push(p);
+ });
+ return { added, skipped };
+ }
+
+ function renderDeptManager() {
+ const listEl = document.getElementById("deptManagerList");
+ const info = document.getElementById("deptLimitInfo");
+ if (!listEl) return;
+ const depts = state.departments || [];
+ const max = sbCtx && sbCtx.maxDepartamentos;
+ if (info) info.textContent = max ? depts.length + " de " + max + " departamentos del plan" : depts.length + (depts.length === 1 ? " departamento" : " departamentos");
+ const canEdit = sbDeptCanEdit();
+ document.querySelectorAll("#addDeptForm input, #addDeptForm button").forEach((el) => { el.disabled = !canEdit; });
+ listEl.innerHTML = "";
+ depts.forEach((d) => {
+ const nWorkers = (state.workers || []).filter((w) => w.departmentId === d.id).length;
+ const nPos = (state.pointsOfSale || []).filter((p) => p.departmentId === d.id).length;
+ const row = document.createElement("div");
+ row.className = "flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5";
+ row.innerHTML = `
+ <div class="flex items-center gap-2 min-w-0 flex-1">
+ <input type="text" maxlength="40" data-dept-name-id="${escapeAttr(d.id)}" value="${escapeAttr(d.name)}" class="min-w-0 flex-1 px-2 py-1 rounded border border-slate-300 bg-white font-bold text-slate-900" ${canEdit ? "" : "disabled"} />
+ <span class="text-[11px] font-bold text-slate-500 shrink-0">${escapeHtml(d.shortCode || "")}</span>
+ </div>
+ <div class="flex items-center gap-2 shrink-0">
+ <span class="text-[11px] text-slate-500">${nWorkers} ${nWorkers === 1 ? "empleado" : "empleados"} • ${nPos} ${nPos === 1 ? "punto" : "puntos"} de venta</span>
+ <button type="button" data-del-dept-id="${escapeAttr(d.id)}" class="px-1.5 py-0.5 rounded text-rose-700 hover:bg-rose-50 font-bold cursor-pointer" title="Eliminar departamento" ${canEdit ? "" : "disabled"}>✕</button>
+ </div>`;
+ listEl.appendChild(row);
+ row.querySelector("input[data-dept-name-id]").addEventListener("change", (e) => {
+ const val = String(e.target.value || "").trim();
+ const target = (state.departments || []).find((x) => x.id === e.target.dataset.deptNameId);
+ if (!target) return;
+ if (!val) { e.target.value = target.name; return; }
+ target.name = val;
+ saveState(); renderAll();
+ });
+ row.querySelector("button[data-del-dept-id]").addEventListener("click", (e) => {
+ const id = e.currentTarget.dataset.delDeptId;
+ if ((state.departments || []).length <= 1) { showToast("Debe mantenerse al menos un departamento."); return; }
+ if ((state.workers || []).some((w) => w.departmentId === id)) { showToast("No se puede eliminar: el departamento tiene empleados. Muévelos antes a otro departamento."); return; }
+ state.departments = state.departments.filter((x) => x.id !== id);
+ state.pointsOfSale = (state.pointsOfSale || []).filter((p) => p.departmentId !== id);
+ if (state.activeDepartmentId === id) { state.activeDepartmentId = "ALL"; state.activePosId = "ALL"; }
+ saveState(); renderAll();
+ showToast("Departamento eliminado.");
+ });
+ });
+ }
+
+ function bindDeptManagerEvents() {
+ if (bindDeptManagerEvents._bound) return;
+ bindDeptManagerEvents._bound = true;
+ document.getElementById("addDeptForm")?.addEventListener("submit", (e) => {
+ e.preventDefault();
+ const nameInput = document.getElementById("newDeptNameInput");
+ const codeInput = document.getElementById("newDeptCodeInput");
+ const dept = sbAddDepartment(nameInput.value, codeInput.value);
+ if (!dept) return;
+ nameInput.value = ""; codeInput.value = "";
+ saveState(); renderAll();
+ showToast('Departamento "' + dept.name + '" añadido.');
+ });
+ document.getElementById("deptLoadTemplateBtn")?.addEventListener("click", () => {
+ const r = sbLoadHotelTemplate();
+ if (!r.added && !r.skipped) { showToast("La plantilla de hotel ya está cargada."); return; }
+ saveState(); renderAll();
+ showToast("Plantilla cargada: " + r.added + " departamentos añadidos" + (r.skipped ? "; " + r.skipped + " no caben en tu plan." : "."));
+ });
+ }
+
 function renderPosAndShiftManagers() {
  const deptSel = document.getElementById("newPosDeptSelect");
  const posListEl = document.getElementById("posManagerList");
@@ -5990,12 +5880,17 @@ function renderPosAndShiftManagers() {
  const nameInput = document.getElementById("newPosNameInput");
  const deptSelect = document.getElementById("newPosDeptSelect");
  const name = (nameInput?.value || "").trim();
- const departmentId = deptSelect?.value || "DEPT_SAL";
+ const departmentId = deptSelect?.value || sbDefaultDeptId();
  if (!name) return;
 
  const slug = name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "POS";
  const newId = `POS_${slug}_${Date.now().toString(36).slice(-3).toUpperCase()}`;
  if (!Array.isArray(state.pointsOfSale)) state.pointsOfSale = [];
+ const maxPv = sbCtx && sbCtx.maxPvPorDepto;
+ if (maxPv && state.pointsOfSale.filter((p) => p.departmentId === departmentId).length >= maxPv) {
+ showToast("Tu plan permite hasta " + maxPv + " puntos de venta por departamento. Contacta con GesTur para ampliarlo.");
+ return;
+ }
  state.pointsOfSale.push({
  id: newId,
  centerId: "CTR_MAIN",
@@ -6101,6 +5996,8 @@ function renderPosAndShiftManagers() {
  renderActiveRangesInSettings();
  renderAnnualHolidays14Inputs();
  bindPosAndShiftManagerEvents();
+ bindDeptManagerEvents();
+ renderDeptManager();
  renderPosAndShiftManagers();
  }
 
@@ -6244,8 +6141,7 @@ function renderPosAndShiftManagers() {
  state = {
  ...base,
  ...imported,
- departments: Array.isArray(imported.departments) && imported.departments.length ? imported.departments : base.departments,
- pointsOfSale: Array.isArray(imported.pointsOfSale) && imported.pointsOfSale.length ? imported.pointsOfSale : base.pointsOfSale,
+ ...sbLegacyStructure(imported, base),
  shiftCodes: Array.isArray(imported.shiftCodes) && imported.shiftCodes.length ? imported.shiftCodes : base.shiftCodes,
  currentUser: imported.currentUser || base.currentUser,
  config: {
@@ -6548,8 +6444,8 @@ function renderPosAndShiftManagers() {
  n += 1;
  candidateAlias = `NUEVO_${n}`;
  }
- const activeDept = getEffectiveDepartmentFilter() === "ALL" ? "DEPT_SAL" : getEffectiveDepartmentFilter();
- const defaultPosForDept = (state.pointsOfSale || []).find(p => p.departmentId === activeDept)?.id || "POS_DES";
+ const activeDept = getEffectiveDepartmentFilter() === "ALL" ? sbDefaultDeptId() : getEffectiveDepartmentFilter();
+ const defaultPosForDept = sbDefaultPosIdFor(activeDept);
  const activePos = (state.activePosId && state.activePosId !== "ALL") ? state.activePosId : defaultPosForDept;
  const posObj = (state.pointsOfSale || []).find(p => p.id === activePos);
 
@@ -7173,8 +7069,7 @@ function renderPosAndShiftManagers() {
  state = {
  ...base,
  ...incomingState,
- departments: Array.isArray(incomingState.departments) && incomingState.departments.length ? incomingState.departments : base.departments,
- pointsOfSale: Array.isArray(incomingState.pointsOfSale) && incomingState.pointsOfSale.length ? incomingState.pointsOfSale : base.pointsOfSale,
+ ...sbLegacyStructure(incomingState, base),
  shiftCodes: Array.isArray(incomingState.shiftCodes) && incomingState.shiftCodes.length ? incomingState.shiftCodes : base.shiftCodes,
  config: {
  ...base.config,
@@ -7948,7 +7843,7 @@ renderVariablesSubmissionStatus(cycle);
 
  const byDept = new Map();
  (workerSummaries || []).forEach(ws => {
- const dId = ws.worker.departmentId || "DEPT_SAL";
+ const dId = ws.worker.departmentId || sbDefaultDeptId();
  const dName = getDepartmentNameById(dId);
  if (!byDept.has(dId)) {
  byDept.set(dId, {
@@ -8636,7 +8531,7 @@ renderVariablesSubmissionStatus(cycle);
  }
  const access = acc.data[0];
  const emp = await sb.from("empresas")
- .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa, estado_suscripcion, fecha_fin_prueba")
+ .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa, estado_suscripcion, fecha_fin_prueba, max_departamentos, max_pv_por_departamento")
  .eq("id", access.empresa_id)
  .maybeSingle();
  if (emp.error) throw emp.error;
@@ -8681,6 +8576,8 @@ renderVariablesSubmissionStatus(cycle);
  subEstado: sub.estado,
  subTrial: sub.enPrueba,
  subDias: sub.dias,
+ maxDepartamentos: emp.data.max_departamentos || null,
+ maxPvPorDepto: emp.data.max_pv_por_departamento || null,
  canEditSalaries: access.rol === "admin_empresa" || access.rol === "rrhh",
  canViewSalaries: access.rol === "admin_empresa" || access.rol === "rrhh" || (access.rol === "encargado_centro" && (access.permisos_extra || {}).ver_sueldos === true),
  nombreVisible: access.nombre_visible || "",

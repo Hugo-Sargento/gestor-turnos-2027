@@ -4701,11 +4701,21 @@ const _weeklyFtCache = new Map();
  trSummary.className = "bg-slate-50 font-semibold border-t-2 border-slate-300";
  const tdSumLabel = document.createElement("td");
  tdSumLabel.className = "worker-col sticky left-0 z-10 bg-slate-100 border-r border-slate-200 px-3 py-2 text-xs text-slate-800";
- tdSumLabel.textContent = "Cobertura M / LB / FT";
+ tdSumLabel.textContent = summaryCodes.length ? "Cobertura " + summaryCodes.join(" / ") : "Cobertura";
  trSummary.appendChild(tdSumLabel);
 
+ // La fila solo cuenta los códigos que usa el departamento a la vista; el color de alerta de Restaurante solo se aplica si hay personal de Restaurante
+ const useRestaurantAlerts = visibleWorkers.some((w) => w.departmentId === "DEPT_SAL");
+
  dates.forEach(dStr => {
- const cov = computeDailyCoverage(dStr);
+ const counts = {};
+ summaryCodes.forEach((c) => { counts[c] = 0; });
+ let restOrAbsence = 0;
+ visibleWorkers.forEach((w) => {
+ const sh = getCellEvaluation(w, dStr).effectiveShift;
+ if (counts[sh] !== undefined) counts[sh]++;
+ else if (sh === "D" || sh === "V" || sh === "F" || sh === "B" || sh === "FAA" || sh === "VAA" || sh === "RAA") restOrAbsence++;
+ });
  const isHolidayCal = isAnnualHolidayDate(dStr);
  const isSunday = isMonthly && getWeekdayUTC(dStr) === 0;
  const td = document.createElement("td");
@@ -4716,21 +4726,16 @@ const _weeklyFtCache = new Map();
  : "border-slate-200";
  td.className = `day-col ${sumDayCls} border-r px-0.5 py-1 text-center`;
 
- const lowDes = cov.desayunadorActive < cov.desayunadorMin;
- const lowLb = cov.lobbyActive < cov.lobbyObj;
  let badgeClass = "bg-emerald-100 text-emerald-900 border-emerald-300";
- if (lowDes || lowLb || cov.overRestLimit) {
- badgeClass = "bg-rose-100 text-rose-900 border-rose-300";
- } else if (cov.extraLobbyCount > 0) {
- badgeClass = "bg-indigo-100 text-indigo-900 border-indigo-300";
+ if (useRestaurantAlerts) {
+ const cov = computeDailyCoverage(dStr);
+ if (cov.desayunadorActive < cov.desayunadorMin || cov.lobbyActive < cov.lobbyObj || cov.overRestLimit) badgeClass = "bg-rose-100 text-rose-900 border-rose-300";
+ else if (cov.extraLobbyCount > 0) badgeClass = "bg-indigo-100 text-indigo-900 border-indigo-300";
  }
-
- const ftPart = cov.ftOpen ? `/${cov.ftActive}` : "";
- td.innerHTML = `
- <span class="inline-block ${isCompactCells ? "px-0.5 py-0.5 text-[9px] tracking-tighter" : "px-1 py-0.5 text-[10px]"} rounded border font-bold leading-none ${badgeClass}" title="${dStr}: Desayunador ${cov.desayunadorActive}/${cov.desayunadorMin}, Lobby ${cov.lobbyActive}/${cov.lobbyObj}, Desc/Aus ${cov.restOrAbsenceCount}/${cov.maxRestLimit}${cov.ftOpen ? `, FT ${cov.ftActive}` : ""}">
- ${cov.desayunadorActive}/${cov.lobbyActive}${ftPart}
- </span>
- `;
+ const detail = summaryCodes.map((c) => `${c} ${counts[c]}`).join(", ");
+ td.innerHTML = summaryCodes.length
+ ? `<span class="inline-block ${isCompactCells ? "px-0.5 py-0.5 text-[9px] tracking-tighter" : "px-1 py-0.5 text-[10px]"} rounded border font-bold leading-none ${badgeClass}" title="${dStr}: ${escapeAttr(detail)} • Desc/Aus ${restOrAbsence}">${summaryCodes.map((c) => counts[c]).join("/")}</span>`
+ : `<span class="text-[10px] text-slate-400">—</span>`;
  trSummary.appendChild(td);
  });
 

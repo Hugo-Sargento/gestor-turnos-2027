@@ -8107,8 +8107,31 @@ renderVariablesSubmissionStatus(cycle);
  const SB_SCOPE_KEY = "gestur_sb_scope_v1";
  const SB_CENTRO_KEY = "gestur_sb_centro_v1";
 
+ // Sesión: "Mantener sesión iniciada" decide dónde se guarda el token.
+ // "1" = localStorage (sigue al cerrar el navegador); "0" = sessionStorage (se borra al cerrar la pestaña).
+ // Sin valor (sesiones anteriores a este cambio) se comporta como antes: localStorage.
+ const SB_PERSIST_KEY = "gestur_sb_persist_v1";
+ const SB_EMAIL_KEY = "gestur_sb_email_v1";
+ function sbSafe(fn, fallback) { try { return fn(); } catch (e) { return fallback; } }
+ function sbPersistMode() { return sbSafe(() => localStorage.getItem(SB_PERSIST_KEY), null); }
+ const sbAuthStorage = {
+ getItem(k) {
+ const a = sbSafe(() => sessionStorage.getItem(k), null);
+ return a !== null ? a : sbSafe(() => localStorage.getItem(k), null);
+ },
+ setItem(k, v) {
+ const useSession = sbPersistMode() === "0";
+ sbSafe(() => (useSession ? sessionStorage : localStorage).setItem(k, v));
+ sbSafe(() => (useSession ? localStorage : sessionStorage).removeItem(k));
+ },
+ removeItem(k) {
+ sbSafe(() => sessionStorage.removeItem(k));
+ sbSafe(() => localStorage.removeItem(k));
+ }
+ };
+
  const sb = (window.supabase && typeof window.supabase.createClient === "function")
- ? window.supabase.createClient(SB_URL, SB_KEY)
+ ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { storage: sbAuthStorage, persistSession: true, autoRefreshToken: true } })
  : null;
 
  let sbReady = false;
@@ -8182,12 +8205,23 @@ renderVariablesSubmissionStatus(cycle);
  <label for="sbPassword" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
  <input id="sbPassword" type="password" autocomplete="current-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
  </div>
+ <div class="space-y-1.5">
+ <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input id="sbRememberEmail" type="checkbox" class="rounded border-slate-300" /> Recordar mi correo</label>
+ <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer"><input id="sbKeepSession" type="checkbox" class="rounded border-slate-300" /> Mantener sesión iniciada <span class="text-slate-400">(no usar en ordenadores compartidos)</span></label>
+ </div>
  <p id="sbLoginError" class="text-xs text-rose-700 min-h-[1rem]"></p>
  <button type="submit" id="sbLoginBtn" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Entrar</button>
  </form>`;
  document.body.appendChild(ov);
  const errEl = document.getElementById("sbLoginError");
  if (message) errEl.textContent = message;
+ const savedEmail = sbSafe(() => localStorage.getItem(SB_EMAIL_KEY), null);
+ if (savedEmail) {
+ document.getElementById("sbEmail").value = savedEmail;
+ document.getElementById("sbRememberEmail").checked = true;
+ document.getElementById("sbPassword").focus();
+ }
+ document.getElementById("sbKeepSession").checked = sbPersistMode() === "1";
  document.getElementById("sbLoginForm").addEventListener("submit", async (ev) => {
  ev.preventDefault();
  const btn = document.getElementById("sbLoginBtn");
@@ -8195,11 +8229,16 @@ renderVariablesSubmissionStatus(cycle);
  btn.textContent = "Entrando...";
  errEl.textContent = "";
  try {
+ const emailVal = document.getElementById("sbEmail").value.trim();
+ const keep = document.getElementById("sbKeepSession").checked;
+ sbSafe(() => localStorage.setItem(SB_PERSIST_KEY, keep ? "1" : "0"));
  const { data, error } = await sb.auth.signInWithPassword({
- email: document.getElementById("sbEmail").value.trim(),
+ email: emailVal,
  password: document.getElementById("sbPassword").value
  });
  if (error) throw error;
+ if (document.getElementById("sbRememberEmail").checked) sbSafe(() => localStorage.setItem(SB_EMAIL_KEY, emailVal));
+ else sbSafe(() => localStorage.removeItem(SB_EMAIL_KEY));
  await sbStart(data.user);
  } catch (err) {
  errEl.textContent = "No se pudo iniciar sesión: " + (err && err.message ? err.message : err);

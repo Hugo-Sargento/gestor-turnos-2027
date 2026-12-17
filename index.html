@@ -457,7 +457,7 @@
  <div class="flex items-baseline justify-between gap-4">
  <div>
  <div id="pdfHeaderTitle" class="text-sm font-extrabold text-slate-900">Cuadrante Mensual</div>
- <div id="pdfHeaderSubtitle" class="text-[11px] text-slate-600">Cobertura diaria + recuento mensual (Trab, TP, D, V, F, B)</div>
+ <div id="pdfHeaderSubtitle" class="text-[11px] text-slate-600">Cobertura diaria + recuento mensual por código de turno (Trab, D, V, F, B)</div>
  </div>
  <div id="pdfHeaderMeta" class="text-[10px] font-semibold text-slate-600 text-right">
  Formato horizontal sin recortes
@@ -3618,6 +3618,7 @@ const _weeklyFtCache = new Map();
  F: 0,
  B: 0,
  inactive: 0,
+ byCode: {},
  vacationDates: [],
  sickDates: [],
  splitDates: [],
@@ -3627,6 +3628,10 @@ const _weeklyFtCache = new Map();
  for (const dStr of datesList) {
  const ev = getCellEvaluation(worker, dStr);
  const sh = ev.effectiveShift;
+
+ if (sh === "LB3" || sh === "LB4" || sh === "FT" || sh === "TP" || isWorkingShift(sh)) {
+ counts.byCode[sh] = (counts.byCode[sh] || 0) + 1;
+ }
 
  if (sh === "LB3") {
  counts.LB3++;
@@ -3961,7 +3966,7 @@ const _weeklyFtCache = new Map();
  const monthLabel = `${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`;
  const descEl = document.getElementById("pdfModalMonthDesc");
  if (descEl) {
- descEl.textContent = `${monthLabel} (${days.length} días: 01 al ${String(days.length).padStart(2, "0")}) + columnas resumen (Trab, FT, LB3, LB4, TP, D, V, F, B).`;
+ descEl.textContent = `${monthLabel} (${days.length} días: 01 al ${String(days.length).padStart(2, "0")}) + columnas resumen (Trab, un recuento por cada código de turno usado, D, V, F, B).`;
  }
 
  const scaleTextEl = document.getElementById("pdfComputedScaleText");
@@ -4032,7 +4037,7 @@ const _weeklyFtCache = new Map();
  titleEl.textContent = `Cuadrante Mensual — ${MONTH_NAMES[state.activeMonth]} ${state.activeYear} (${getDepartmentNameById(getEffectiveDepartmentFilter())})`;
  }
  if (subEl) {
- subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${visibleCount} trabajadores • Recuento mensual: Trab, FT, LB3, LB4, TP, D, V, F, B`;
+ subEl.textContent = `Días 01 a ${String(days.length).padStart(2, "0")} • ${visibleCount} trabajadores • Recuento mensual por código de turno, D, V, F, B`;
  }
  if (metaEl) {
  metaEl.textContent = `${selectedPaper === "LETTER" ? "Carta Horizontal" : "A4 Horizontal"} • Escala ${Math.round(zoomFactor * 100)}%`;
@@ -4663,6 +4668,23 @@ const _weeklyFtCache = new Map();
  };
  }
 
+ // Códigos de turno que se han usado en el período, en el orden del catálogo
+ function shiftCodesFromBreakdowns(breakdowns) {
+ const used = new Set();
+ breakdowns.forEach((b) => Object.keys(b.byCode || {}).forEach((c) => used.add(c)));
+ const order = (state.shiftCodes || []).map((sc) => sc.code);
+ const pos = (c) => { const i = order.indexOf(c); return i < 0 ? 999 : i; };
+ return [...used].sort((a, b) => (pos(a) - pos(b)) || a.localeCompare(b));
+ }
+
+ const SUMMARY_CODE_STYLES = {
+ FT: { hdr: "bg-violet-50 text-violet-950", cell: "bg-violet-50 text-violet-900 font-bold", tot: "bg-violet-100 text-violet-950 font-bold" },
+ LB3: { hdr: "bg-sky-50 text-sky-900", cell: "bg-sky-50 text-sky-900 font-bold", tot: "bg-sky-100 text-sky-900 font-bold" },
+ LB4: { hdr: "bg-sky-100 text-sky-950", cell: "bg-sky-100 text-sky-950 font-bold", tot: "bg-sky-200/80 text-sky-950 font-bold" },
+ TP: { hdr: "bg-orange-50 text-orange-950", cell: "bg-orange-50 text-orange-900 font-bold", tot: "bg-orange-100 text-orange-950 font-bold" }
+ };
+ const SUMMARY_CODE_DEFAULT_STYLE = { hdr: "bg-teal-50 text-teal-950", cell: "bg-teal-50 text-teal-900 font-bold", tot: "bg-teal-100 text-teal-950 font-bold" };
+
  function renderQuadrantGrid() {
  const wrapper = document.getElementById("quadrantGridWrapper");
  const titleEl = document.getElementById("quadrantTitle");
@@ -4685,6 +4707,10 @@ const _weeklyFtCache = new Map();
  const yearOverridesCount = state.overrides.filter(o => o.date.startsWith(`${state.activeYear}-`)).length;
  statsEl.textContent = `${visibleWorkers.length} de ${state.workers.length} trabajadores • ${dates.length} días • ${yearOverridesCount} cambio(s) puntual(es) en ${state.activeYear}`;
 
+ const breakdowns = new Map(visibleWorkers.map((w) => [w.id, computeWorkerShiftBreakdown(w, dates)]));
+ const summaryCodes = shiftCodesFromBreakdowns([...breakdowns.values()]);
+ const summaryColCount = 1 + summaryCodes.length + 4;
+
  const zoomMode = state.quadrantZoom === undefined ? "auto" : state.quadrantZoom;
  const isAutoFitMonth = isMonthly && zoomMode === "auto";
  const manualScale = typeof zoomMode === "number" && Number.isFinite(zoomMode) ? zoomMode : 1;
@@ -4692,7 +4718,7 @@ const _weeklyFtCache = new Map();
  const containerWidth = Math.max(320, wrapper.clientWidth || (document.querySelector("main")?.clientWidth || 1280) - 34);
  const workerColW = isAutoFitMonth ? Math.max(118, Math.min(150, Math.round(containerWidth * 0.11))) : Math.round(165 * manualScale);
  const sumColW = isAutoFitMonth ? Math.max(26, Math.min(34, Math.round(containerWidth * 0.023))) : Math.round(36 * manualScale);
- const availableDaysW = Math.max(180, containerWidth - workerColW - (9 * sumColW) - 4);
+ const availableDaysW = Math.max(180, containerWidth - workerColW - (summaryColCount * sumColW) - 4);
  const autoDayColW = isAutoFitMonth ? Math.max(21, Math.floor(availableDaysW / Math.max(1, dates.length))) : null;
  const dayColW = isAutoFitMonth
  ? autoDayColW
@@ -4764,12 +4790,17 @@ const _weeklyFtCache = new Map();
  trHead.appendChild(th);
  });
 
+ const codeLabel = (code) => {
+ const cat = (state.shiftCodes || []).find((sc) => sc.code === code);
+ return cat && cat.label ? ` (${cat.label})` : "";
+ };
  const summaryHeaders = [
  { key: "Trab", title: "Días trabajados en el período", bg: "bg-emerald-50 text-emerald-950 border-l-2 border-slate-300" },
- { key: "FT", title: "Turnos Food Truck (FT) en el período", bg: "bg-violet-50 text-violet-950" },
- { key: "LB3", title: "Turnos Lobby Bar 3 (LB3) en el período", bg: "bg-sky-50 text-sky-900" },
- { key: "LB4", title: "Turnos Lobby Bar 4 (LB4) en el período", bg: "bg-sky-100 text-sky-950" },
- { key: "TP", title: "Turnos partidos (TP)", bg: "bg-orange-50 text-orange-950" },
+ ...summaryCodes.map((code) => ({
+ key: code,
+ title: `Turnos ${code}${codeLabel(code)} en el período`,
+ bg: (SUMMARY_CODE_STYLES[code] || SUMMARY_CODE_DEFAULT_STYLE).hdr
+ })),
  { key: "D", title: "Descansos (D)", bg: "bg-amber-50 text-amber-950" },
  { key: "V", title: "Vacaciones (V)", bg: "bg-yellow-100 text-yellow-950" },
  { key: "F", title: "Festivos (F)", bg: "bg-rose-50 text-rose-950" },
@@ -4793,7 +4824,7 @@ const _weeklyFtCache = new Map();
  const tbody = document.createElement("tbody");
  tbody.className = "divide-y divide-slate-200";
 
- const monthTotals = { workedTotal: 0, FT: 0, LB3: 0, LB4: 0, TP: 0, D: 0, V: 0, F: 0, B: 0 };
+ const monthTotals = { workedTotal: 0, byCode: {}, D: 0, V: 0, F: 0, B: 0 };
 
  visibleWorkers.forEach(worker => {
  const tr = document.createElement("tr");
@@ -4858,12 +4889,11 @@ const _weeklyFtCache = new Map();
  tr.appendChild(td);
  });
 
- const counts = computeWorkerShiftBreakdown(worker, dates);
+ const counts = breakdowns.get(worker.id);
  monthTotals.workedTotal += counts.workedTotal;
- monthTotals.FT += counts.FT;
- monthTotals.LB3 += counts.LB3;
- monthTotals.LB4 += counts.LB4;
- monthTotals.TP += counts.TP;
+ summaryCodes.forEach((code) => {
+ monthTotals.byCode[code] = (monthTotals.byCode[code] || 0) + (counts.byCode[code] || 0);
+ });
  monthTotals.D += counts.D;
  monthTotals.V += counts.V;
  monthTotals.F += counts.F;
@@ -4871,10 +4901,10 @@ const _weeklyFtCache = new Map();
 
  const summaryCells = [
  { val: counts.workedTotal, cls: "bg-emerald-50/60 text-emerald-900 font-extrabold border-l-2 border-slate-300", title: `${worker.alias}: ${counts.workedTotal} días trabajados` },
- { val: counts.FT, cls: counts.FT > 0 ? "bg-violet-50 text-violet-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.FT} turnos FT` },
- { val: counts.LB3, cls: counts.LB3 > 0 ? "bg-sky-50 text-sky-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.LB3} turnos LB3` },
- { val: counts.LB4, cls: counts.LB4 > 0 ? "bg-sky-100 text-sky-950 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.LB4} turnos LB4` },
- { val: counts.TP, cls: counts.TP > 0 ? "bg-orange-50 text-orange-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.TP} turnos partidos (TP)` },
+ ...summaryCodes.map((code) => {
+ const n = counts.byCode[code] || 0;
+ return { val: n, cls: n > 0 ? (SUMMARY_CODE_STYLES[code] || SUMMARY_CODE_DEFAULT_STYLE).cell : "text-slate-400", title: `${worker.alias}: ${n} turnos ${code}${codeLabel(code)}` };
+ }),
  { val: counts.D, cls: counts.D > 0 ? "bg-amber-50/50 text-amber-900 font-semibold" : "text-slate-400", title: `${worker.alias}: ${counts.D} descansos (D)` },
  { val: counts.V, cls: counts.V > 0 ? "bg-yellow-100 text-yellow-950 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.V} vacaciones (V)` },
  { val: counts.F, cls: counts.F > 0 ? "bg-rose-50 text-rose-900 font-bold" : "text-slate-400", title: `${worker.alias}: ${counts.F} festivos (F)` },
@@ -4931,10 +4961,7 @@ const _weeklyFtCache = new Map();
 
  const totalSummaryCells = [
  { val: monthTotals.workedTotal, cls: "bg-emerald-100 text-emerald-950 font-extrabold border-l-2 border-slate-300" },
- { val: monthTotals.FT, cls: "bg-violet-100 text-violet-950 font-bold" },
- { val: monthTotals.LB3, cls: "bg-sky-100 text-sky-900 font-bold" },
- { val: monthTotals.LB4, cls: "bg-sky-200/80 text-sky-950 font-bold" },
- { val: monthTotals.TP, cls: "bg-orange-100 text-orange-950 font-bold" },
+ ...summaryCodes.map((code) => ({ val: monthTotals.byCode[code] || 0, cls: (SUMMARY_CODE_STYLES[code] || SUMMARY_CODE_DEFAULT_STYLE).tot })),
  { val: monthTotals.D, cls: "bg-amber-100 text-amber-950 font-bold" },
  { val: monthTotals.V, cls: "bg-yellow-100 text-yellow-950 font-bold" },
  { val: monthTotals.F, cls: "bg-rose-100 text-rose-950 font-bold" },
@@ -4964,17 +4991,13 @@ const _weeklyFtCache = new Map();
  const targetDays = Number(state.config.targetWorkDaysPerYear) || 225;
  const isYearView = state.viewMode === "year";
  const totals = {
- M: 0, LB3: 0, LB4: 0, FT: 0, TP: 0,
+ byCode: {},
  workedTotal: 0, D: 0, V: 0, F: 0, B: 0,
  FAA: 0, VAA: 0, RAA: 0, DR: 0, effectiveDaysTotal: 0
  };
  const perWorkerRows = visibleWorkers.map(w => {
  const b = computeWorkerShiftBreakdown(w, dates);
- totals.M += b.M;
- totals.LB3 += b.LB3;
- totals.LB4 += b.LB4;
- totals.FT += b.FT;
- totals.TP += b.TP;
+ Object.keys(b.byCode).forEach((c) => { totals.byCode[c] = (totals.byCode[c] || 0) + b.byCode[c]; });
  totals.workedTotal += b.workedTotal;
  totals.D += b.D;
  totals.V += b.V;
@@ -4988,6 +5011,8 @@ const _weeklyFtCache = new Map();
  const diffAnnual = b.effectiveDaysTotal - targetDays;
  return { worker: w, b, diffAnnual };
  });
+
+ const panelCodes = shiftCodesFromBreakdowns(perWorkerRows.map((r) => r.b));
 
  const periodLabel = state.viewMode === "month"
  ? `${MONTH_NAMES[state.activeMonth]} ${state.activeYear}`
@@ -5004,11 +5029,7 @@ const _weeklyFtCache = new Map();
  </p>
  </div>
  <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
- <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">M/Ord: ${totals.M}</span>
- <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900">LB3: ${totals.LB3}</span>
- <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-950">LB4: ${totals.LB4}</span>
- <span class="px-2 py-0.5 rounded bg-violet-100 text-violet-900">FT: ${totals.FT}</span>
- <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-900">TP: ${totals.TP}</span>
+ ${panelCodes.map((c) => `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">${escapeHtml(c)}: ${totals.byCode[c] || 0}</span>`).join("")}
  <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900">D: ${totals.D}</span>
  <span class="px-2 py-0.5 rounded bg-teal-100 text-teal-900">V: ${totals.V}</span>
  <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900">F: ${totals.F}</span>
@@ -5020,11 +5041,7 @@ const _weeklyFtCache = new Map();
  <thead>
  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
  <th class="py-1.5 px-2.5 font-bold">Trabajador</th>
- <th class="py-1.5 px-1.5 font-bold text-right">M/Ord</th>
- <th class="py-1.5 px-1.5 font-bold text-right">LB3</th>
- <th class="py-1.5 px-1.5 font-bold text-right">LB4</th>
- <th class="py-1.5 px-1.5 font-bold text-right">FT</th>
- <th class="py-1.5 px-1.5 font-bold text-right">TP</th>
+ ${panelCodes.map((c) => `<th class="py-1.5 px-1.5 font-bold text-right">${escapeHtml(c)}</th>`).join("")}
  <th class="py-1.5 px-2 font-extrabold text-right text-emerald-950 bg-emerald-50/70">Total Trab.</th>
  <th class="py-1.5 px-1.5 font-bold text-right text-amber-900">D</th>
  <th class="py-1.5 px-1.5 font-bold text-right text-teal-900">V</th>
@@ -5050,11 +5067,7 @@ const _weeklyFtCache = new Map();
  return `
  <tr class="hover:bg-slate-50">
  <td class="py-1.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(worker.alias)} <span class="font-normal text-slate-400">(${escapeHtml(getPosShortBadge(worker))})</span></td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-emerald-800">${b.M}</td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-sky-800">${b.LB3}</td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-sky-900">${b.LB4}</td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-violet-800">${b.FT}</td>
- <td class="py-1.5 px-1.5 text-right font-semibold text-orange-800">${b.TP}</td>
+ ${panelCodes.map((c) => `<td class="py-1.5 px-1.5 text-right font-semibold text-emerald-800">${b.byCode[c] || 0}</td>`).join("")}
  <td class="py-1.5 px-2 text-right font-extrabold text-emerald-950 bg-emerald-50/50">${b.workedTotal}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-amber-800">${b.D}</td>
  <td class="py-1.5 px-1.5 text-right font-semibold text-teal-800">${b.V}</td>
@@ -5072,11 +5085,7 @@ const _weeklyFtCache = new Map();
  }).join("")}
  <tr class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300">
  <td class="py-1.5 px-2.5">TOTAL</td>
- <td class="py-1.5 px-1.5 text-right">${totals.M}</td>
- <td class="py-1.5 px-1.5 text-right">${totals.LB3}</td>
- <td class="py-1.5 px-1.5 text-right">${totals.LB4}</td>
- <td class="py-1.5 px-1.5 text-right">${totals.FT}</td>
- <td class="py-1.5 px-1.5 text-right">${totals.TP}</td>
+ ${panelCodes.map((c) => `<td class="py-1.5 px-1.5 text-right">${totals.byCode[c] || 0}</td>`).join("")}
  <td class="py-1.5 px-2 text-right text-emerald-950 bg-emerald-100/70">${totals.workedTotal}</td>
  <td class="py-1.5 px-1.5 text-right text-amber-950">${totals.D}</td>
  <td class="py-1.5 px-1.5 text-right text-teal-950">${totals.V}</td>
@@ -6488,7 +6497,8 @@ function renderPosAndShiftManagers() {
  const dates = getDaysInMonth(state.activeYear, state.activeMonth);
  const workerColW = Math.max(118, Math.min(150, Math.round(containerWidth * 0.11)));
  const sumColW = Math.max(26, Math.min(34, Math.round(containerWidth * 0.023)));
- const availableDaysW = Math.max(180, containerWidth - workerColW - (9 * sumColW) - 4);
+ const zoomCodes = shiftCodesFromBreakdowns(getFilteredWorkers().map((w) => computeWorkerShiftBreakdown(w, dates)));
+ const availableDaysW = Math.max(180, containerWidth - workerColW - ((5 + zoomCodes.length) * sumColW) - 4);
  const autoDayColW = Math.max(21, Math.floor(availableDaysW / Math.max(1, dates.length)));
  return Math.max(0.55, Math.min(1, Number((autoDayColW / 42).toFixed(2))));
  }

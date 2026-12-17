@@ -8199,6 +8199,8 @@ renderVariablesSubmissionStatus(cycle);
  if (old) old.remove();
  const pill = document.getElementById("sbStatusPill");
  if (pill) pill.remove();
+ const oldBanner = document.getElementById("sbSubBanner");
+ if (oldBanner) oldBanner.remove();
  const ov = document.createElement("div");
  ov.id = "sbLoginOverlay";
  ov.className = "fixed inset-0 z-[10000] bg-slate-900/95 flex items-center justify-center p-4";
@@ -8581,6 +8583,48 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  // Lee de la base a qué empresa y centros tiene acceso el usuario
+ // Estado de la suscripción de la empresa: activa, solo_lectura (vencida o prueba terminada) o bloqueada (cancelada).
+ // La base de datos aplica la misma regla; esto solo decide qué muestra la pantalla.
+ function sbSubscriptionInfo(emp) {
+ const est = emp && emp.estado_suscripcion;
+ const fin = emp && emp.fecha_fin_prueba ? new Date(emp.fecha_fin_prueba) : null;
+ let estado = "activa";
+ if (emp && (emp.activa === false || est === "cancelada")) estado = "bloqueada";
+ else if (est === "vencida") estado = "solo_lectura";
+ else if (est === "prueba" && fin && fin.getTime() < Date.now()) estado = "solo_lectura";
+ const enPrueba = est === "prueba" && !!fin;
+ const dias = enPrueba ? Math.max(0, Math.ceil((fin.getTime() - Date.now()) / 86400000)) : null;
+ return { estado, enPrueba, dias };
+ }
+
+ function sbModeLabel() {
+ if (!sbCtx) return "";
+ if (sbCtx.subRO) return "Solo lectura (suscripción vencida) • ";
+ if (sbCtx.readOnly) return "Solo lectura • ";
+ if (sbCtx.subTrial && sbCtx.subDias !== null) return "Prueba: " + sbCtx.subDias + (sbCtx.subDias === 1 ? " día" : " días") + " • ";
+ return "Conectado • ";
+ }
+
+ function sbRenderSubBanner() {
+ const old = document.getElementById("sbSubBanner");
+ if (old) old.remove();
+ if (!sbCtx) return;
+ let text = "", cls = "";
+ if (sbCtx.subRO) {
+ text = "La suscripción de tu empresa ha vencido: puedes consultar y exportar, pero no modificar. Contacta con GesTur para reactivarla.";
+ cls = "bg-rose-600 text-white";
+ } else if (sbCtx.subTrial && sbCtx.subDias !== null && sbCtx.subDias <= 7 && sbCtx.rol === "admin_empresa") {
+ text = "Tu periodo de prueba termina en " + sbCtx.subDias + (sbCtx.subDias === 1 ? " día" : " días") + ". Contacta con GesTur para activar tu plan y no perder la edición.";
+ cls = "bg-amber-400 text-slate-900";
+ }
+ if (!text) return;
+ const b = document.createElement("div");
+ b.id = "sbSubBanner";
+ b.className = "w-full text-center text-xs font-bold px-3 py-1.5 " + cls;
+ b.textContent = text;
+ document.body.prepend(b);
+ }
+
  async function sbLoadContext(user, forcePick) {
  const acc = await sb.from("usuarios_accesos")
  .select("empresa_id, rol, centros_permitidos_ids, permisos_extra, nombre_visible")
@@ -8592,12 +8636,14 @@ renderVariablesSubmissionStatus(cycle);
  }
  const access = acc.data[0];
  const emp = await sb.from("empresas")
- .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa")
+ .select("id, nombre, plan_suscripcion, max_centros, config_global_json, activa, estado_suscripcion, fecha_fin_prueba")
  .eq("id", access.empresa_id)
  .maybeSingle();
  if (emp.error) throw emp.error;
  if (!emp.data) { const e = new Error("No se encontró la empresa de tu usuario."); e.sbAccess = true; throw e; }
  if (emp.data.activa === false) { const e = new Error("La empresa está desactivada. Contacta con el administrador."); e.sbAccess = true; throw e; }
+ const sub = sbSubscriptionInfo(emp.data);
+ if (sub.estado === "bloqueada") { const e = new Error("La suscripción de tu empresa está cancelada. Contacta con GesTur para reactivarla."); e.sbAccess = true; throw e; }
  const pv = await sb.from("puntos_venta")
  .select("id, nombre, codigo_corto")
  .eq("empresa_id", access.empresa_id)
@@ -8630,7 +8676,11 @@ renderVariablesSubmissionStatus(cycle);
  maxCentros: emp.data.max_centros,
  configGlobal: emp.data.config_global_json || {},
  rol: access.rol,
- readOnly: access.rol === "lectura" || access.rol === "rrhh",
+ readOnly: sub.estado === "solo_lectura" || access.rol === "lectura" || access.rol === "rrhh",
+ subRO: sub.estado === "solo_lectura",
+ subEstado: sub.estado,
+ subTrial: sub.enPrueba,
+ subDias: sub.dias,
  canEditSalaries: access.rol === "admin_empresa" || access.rol === "rrhh",
  canViewSalaries: access.rol === "admin_empresa" || access.rol === "rrhh" || (access.rol === "encargado_centro" && (access.permisos_extra || {}).ver_sueldos === true),
  nombreVisible: access.nombre_visible || "",
@@ -8946,6 +8996,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  async function sbEnvioResolver(row, estado, motivo) {
+ if (sbCtx && sbCtx.subRO) { sbEnvioActionError("la suscripción de la empresa está vencida y solo permite consultar."); return false; }
  const patch = { estado };
  if (estado === "devuelto") patch.motivo_devolucion = motivo;
  const res = await sb.from(SB_ENVIOS_TABLE).update(patch).eq("id", row.id).eq("version", row.version).select();
@@ -9031,7 +9082,8 @@ renderVariablesSubmissionStatus(cycle);
  if (needsPush && !sbCtx.readOnly) await sbPush();
  const ov = document.getElementById("sbLoginOverlay");
  if (ov) ov.remove();
- sbSetStatus((sbCtx.readOnly ? "Solo lectura • " : "Conectado • ") + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
+ sbRenderSubBanner();
+ sbSetStatus(sbModeLabel() + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");
  if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
  } catch (err) {

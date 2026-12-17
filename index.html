@@ -602,6 +602,7 @@
  Liquidación mensual del periodo del 16 del mes anterior al 15 del mes seleccionado.
  </p>
  <p id="variablesSubmissionMeta" class="text-xs font-semibold text-indigo-900"></p>
+ <p id="envioStatusLine" class="hidden text-xs font-semibold"></p>
  </div>
 
  <div class="flex flex-wrap items-center gap-2.5 no-print">
@@ -636,6 +637,8 @@
  </button>
  </div>
  </div>
+
+ <div id="rrhhInboxCard" class="hidden bg-white rounded-2xl border border-indigo-200 p-4 sm:p-5 shadow-sm space-y-3"></div>
 
  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
  <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -5399,6 +5402,8 @@ const _weeklyFtCache = new Map();
 
  const cycle = getLiquidationCycle(state.activeYear, state.payrollMonth);
  const isLocked = Boolean(state.lockedPeriods && state.lockedPeriods[cycle.key]);
+ // conecta el botón "Enviar Variables" (antes nadie llamaba a esta función hasta pulsar el botón, así que nunca se conectaba)
+ renderVariablesSubmissionStatus(cycle);
 
  document.getElementById("periodRangeSummary").textContent =
  `Nómina de ${cycle.monthName} ${cycle.year}: tramo del ${cycle.startDate} al ${cycle.endDate} (${cycle.dayCount} días) • ${getDepartmentNameById(getEffectiveDepartmentFilter())}.`;
@@ -7855,6 +7860,10 @@ renderVariablesSubmissionStatus(cycle);
  showToast(`El período ${cycle.monthName} ${cycle.year} está cerrado como Liquidado. Reábrelo si necesitas reenviar.`);
  return;
  }
+ if (sbEnviosActive() && !sbCtx.readOnly) {
+ sbSubmitVariablesCloud(cycle);
+ return;
+ }
 
  const visibleWorkers = getFilteredWorkers();
  const visibleIds = new Set(visibleWorkers.map(w => w.id));
@@ -7987,6 +7996,7 @@ renderVariablesSubmissionStatus(cycle);
  sbEnforceRole();
  applyPayrollCycleLabels();
  sbRenderCycleCard();
+ sbRenderEnvios();
  clearWeeklyAssignmentCache();
  renderContextFiltersBar();
  document.getElementById("yearSelect").value = String(state.activeYear);
@@ -8152,6 +8162,7 @@ renderVariablesSubmissionStatus(cycle);
  document.body.appendChild(pill);
  document.getElementById("sbLogoutBtn").addEventListener("click", async () => {
  sbReady = false;
+ sbEnvios.key = null; sbEnvios.rows = []; sbEnvios.loadedAt = 0;
  clearTimeout(sbPushTimer);
  try { await sb.auth.signOut(); } catch (e) {}
  sbRowId = null;
@@ -8316,7 +8327,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  let sbReadOnlyObserver = null;
- const SB_RO_ALLOW = ".tab-btn, #prevMonthBtn, #nextMonthBtn, #monthSelectorBar *, #inspectDaySelect, #yearSelect, #viewMonthBtn, #viewYearBtn, #quadrantZoomControls *, #ctxDeptFilterSelect, #ctxPosFilterSelect, #sbStatusPill *, #sbLoginOverlay *, #sbCenterOverlay *, #toastClose, [data-ro-ok]";
+ const SB_RO_ALLOW = ".tab-btn, #prevMonthBtn, #nextMonthBtn, #monthSelectorBar *, #inspectDaySelect, #yearSelect, #viewMonthBtn, #viewYearBtn, #quadrantZoomControls *, #ctxDeptFilterSelect, #ctxPosFilterSelect, #sbStatusPill *, #sbLoginOverlay *, #sbCenterOverlay *, #rrhhInboxCard *, #envioDetailOverlay *, #toastClose, [data-ro-ok]";
 
  function sbDisableForReadOnly() {
  if (!sbCtx || !sbCtx.readOnly) return;
@@ -8630,8 +8641,369 @@ renderVariablesSubmissionStatus(cycle);
  };
  }
 
+
+ // =====================================================================
+ // ENVÍO REAL DE VARIABLES A RRHH
+ // Cada jefe envía una foto de las horas de su departamento; RRHH las revisa y las devuelve o las marca como pagadas.
+ // Las reglas las impone la base de datos (tabla envios_variables).
+ // =====================================================================
+ const SB_ENVIOS_TABLE = "envios_variables";
+ const sbEnvios = { key: null, rows: [], loadedAt: 0, loading: false, error: null };
+
+ function sbEnviosActive() {
+ return !!(sb && sbCtx && sbReady);
+ }
+
+ function sbEnviosCycle() {
+ return getLiquidationCycle(state.activeYear, state.payrollMonth);
+ }
+
+ function sbEnviosKey() {
+ return sbCtx.empresaId + "|" + sbCtx.puntoVentaId + "|" + sbEnviosCycle().key;
+ }
+
+ function sbEnvioMsg(err) {
+ return err && err.message ? err.message : String(err || "error desconocido");
+ }
+
+ async function sbLoadEnvios(force) {
+ if (!sbEnviosActive() || sbEnvios.loading) return;
+ const key = sbEnviosKey();
+ if (!force && sbEnvios.key === key && Date.now() - sbEnvios.loadedAt < 20000) return;
+ sbEnvios.loading = true;
+ try {
+ const cycle = sbEnviosCycle();
+ const { data, error } = await sb.from(SB_ENVIOS_TABLE).select("*")
+ .eq("empresa_id", sbCtx.empresaId)
+ .eq("punto_venta_id", sbCtx.puntoVentaId)
+ .eq("periodo_key", cycle.key);
+ if (error) throw error;
+ sbEnvios.rows = Array.isArray(data) ? data : [];
+ sbEnvios.error = null;
+ } catch (e) {
+ sbEnvios.rows = [];
+ sbEnvios.error = sbEnvioMsg(e);
+ }
+ sbEnvios.key = key;
+ sbEnvios.loadedAt = Date.now();
+ sbEnvios.loading = false;
+ sbRenderEnvios(true);
+ }
+
+ function sbWorkersOfDept(deptId) {
+ return (state.workers || []).filter((w) => migrateLegacyWorkerToHierarchy(w, "POS_DES").departmentId === deptId);
+ }
+
+ function sbRound2(n) {
+ return Math.round((Number(n) || 0) * 100) / 100;
+ }
+
+ // Foto de las horas de un departamento en el periodo (sin importes ni sueldos)
+ function sbBuildEnvio(deptId, cycle) {
+ const lines = sbWorkersOfDept(deptId).map((w) => {
+ const c = computeWorkerVariablesForRange(w, cycle.startDate, cycle.endDate);
+ const entries = (state.variableEntries || [])
+ .filter((e) => e.workerId === w.id && e.date >= cycle.startDate && e.date <= cycle.endDate)
+ .map((e) => ({ date: e.date, type: e.type, hours: sbRound2(e.hours), status: e.status || "Borrador", reason: e.reason || "" }));
+ return {
+ workerId: w.id, alias: w.alias || "", name: w.name || "",
+ workedDays: c.workedShiftsCount,
+ nocturnalHours: sbRound2(c.nocturnalHours),
+ overtimeHours: sbRound2(c.overtimeHours),
+ holidayHours: sbRound2(c.holidayHours),
+ entries
+ };
+ });
+ const sum = (k) => sbRound2(lines.reduce((a, l) => a + (Number(l[k]) || 0), 0));
+ return {
+ detalle: lines,
+ resumen: { workers: lines.length, workedDays: sum("workedDays"), nocturnalHours: sum("nocturnalHours"), overtimeHours: sum("overtimeHours"), holidayHours: sum("holidayHours") }
+ };
+ }
+
+ async function sbSubmitVariablesCloud(cycle) {
+ const deptFilter = getEffectiveDepartmentFilter();
+ const deptIds = deptFilter !== "ALL"
+ ? [deptFilter]
+ : (state.departments || []).map((d) => d.id).filter((id) => sbWorkersOfDept(id).length > 0);
+ if (!deptIds.length) { showToast("No hay trabajadores en este departamento para enviar."); return; }
+ const btn = document.getElementById("submitVariablesBatchBtn");
+ if (btn) btn.disabled = true;
+ try {
+ await sbLoadEnvios(true);
+ const sent = []; const skipped = []; const failed = [];
+ for (const deptId of deptIds) {
+ const deptName = getDepartmentNameById(deptId);
+ const existing = sbEnvios.rows.find((r) => r.departamento_id === deptId);
+ if (existing && existing.estado === "pagado") { skipped.push(deptName); continue; }
+ const built = sbBuildEnvio(deptId, cycle);
+ const fields = {
+ fecha_inicio: cycle.startDate, fecha_fin: cycle.endDate,
+ departamento_nombre: deptName,
+ detalle_json: built.detalle, resumen_json: built.resumen,
+ enviado_por_nombre: (state.currentUser && state.currentUser.name) || ""
+ };
+ let res;
+ if (existing) {
+ res = await sb.from(SB_ENVIOS_TABLE).update({ ...fields, estado: "enviado" }).eq("id", existing.id).select();
+ } else {
+ res = await sb.from(SB_ENVIOS_TABLE).insert({
+ ...fields, empresa_id: sbCtx.empresaId, punto_venta_id: sbCtx.puntoVentaId,
+ periodo_key: cycle.key, anio: cycle.year, departamento_id: deptId
+ }).select();
+ }
+ const rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+ if (res.error || !rows.length) { failed.push(deptName + ": " + (res.error ? sbEnvioMsg(res.error) : "no se guardó")); continue; }
+ sent.push({ deptId, deptName, built, version: rows[0].version });
+ }
+ if (sent.length) {
+ // validar borradores y dejar constancia local solo de lo que sí llegó a RRHH
+ const submissions = ensureVariablesSubmissionsState();
+ sent.forEach((it) => {
+ const ids = new Set(sbWorkersOfDept(it.deptId).map((w) => w.id));
+ let validated = 0;
+ (state.variableEntries || []).forEach((e) => {
+ if (ids.has(e.workerId) && e.date >= cycle.startDate && e.date <= cycle.endDate && (e.status || "Borrador") === "Borrador") { e.status = "Validado"; validated++; }
+ });
+ submissions.unshift({
+ id: "sub_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+ periodKey: cycle.key, year: cycle.year, monthIndex0: cycle.monthIndex0,
+ startDate: cycle.startDate, endDate: cycle.endDate,
+ departmentId: it.deptId, departmentName: it.deptName,
+ workerCount: it.built.resumen.workers, entriesValidated: validated,
+ extraAndHolidayHours: sbRound2(it.built.resumen.overtimeHours + it.built.resumen.holidayHours),
+ estimatedAmount: 0,
+ sentAt: new Date().toISOString(),
+ sentBy: (state.currentUser && state.currentUser.name) || "Dirección"
+ });
+ });
+ if (submissions.length > 60) submissions.length = 60;
+ saveState();
+ }
+ await sbLoadEnvios(true);
+ renderVariablesTab();
+ const parts = [];
+ if (sent.length) parts.push("Enviado a RRHH: " + sent.map((x) => x.deptName + " (v" + x.version + ")").join(", ") + ".");
+ if (skipped.length) parts.push("Ya pagado, no se reenvía: " + skipped.join(", ") + ".");
+ if (failed.length) parts.push("No se pudo enviar: " + failed.join(" | "));
+ showToast(parts.join(" "));
+ } catch (e) {
+ showToast("No se pudo enviar a RRHH: " + sbEnvioMsg(e));
+ } finally {
+ if (btn) btn.disabled = false;
+ }
+ }
+
+ function sbEstadoBadge(estado) {
+ const map = {
+ enviado: ["Enviado", "bg-sky-100 text-sky-800 border-sky-200"],
+ devuelto: ["Devuelto", "bg-rose-100 text-rose-800 border-rose-200"],
+ pagado: ["Pagado", "bg-emerald-100 text-emerald-800 border-emerald-200"]
+ };
+ const m = map[estado];
+ if (!m) return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border bg-slate-100 text-slate-600 border-slate-200">Sin enviar</span>';
+ return '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ' + m[1] + '">' + m[0] + '</span>';
+ }
+
+ function sbFmtDT(iso) {
+ try { return new Date(iso).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }); } catch (e) { return ""; }
+ }
+
+ function sbEnvioDeptList() {
+ const ids = (state.departments || []).filter((d) => sbWorkersOfDept(d.id).length > 0).map((d) => ({ id: d.id, name: d.name }));
+ sbEnvios.rows.forEach((r) => { if (!ids.some((d) => d.id === r.departamento_id)) ids.push({ id: r.departamento_id, name: r.departamento_nombre }); });
+ return ids;
+ }
+
+ function sbRenderEnvios(skipLoad) {
+ const line = document.getElementById("envioStatusLine");
+ const card = document.getElementById("rrhhInboxCard");
+ if (!line || !card) return;
+ const rol = sbCtx && sbCtx.rol;
+ if (!sbEnviosActive() || !rol || rol === "lectura") {
+ line.classList.add("hidden"); card.classList.add("hidden");
+ return;
+ }
+ if (!skipLoad) sbLoadEnvios(false);
+ const fresh = sbEnvios.key === sbEnviosKey();
+ const rows = fresh ? sbEnvios.rows : [];
+ const cycle = sbEnviosCycle();
+
+ // Estado del envío para quien envía
+ if (rol === "admin_empresa" || rol === "encargado_centro") {
+ const dept = getEffectiveDepartmentFilter();
+ let txt = ""; let tone = "text-slate-600";
+ if (!fresh) txt = "Envío a RRHH: comprobando…";
+ else if (sbEnvios.error) { txt = "Envío a RRHH: no se pudo comprobar el estado (" + sbEnvios.error + ")."; tone = "text-amber-800"; }
+ else if (dept === "ALL") {
+ const list = sbEnvioDeptList();
+ const done = list.filter((d) => rows.some((r) => r.departamento_id === d.id)).length;
+ txt = "Envío a RRHH: " + done + " de " + list.length + " departamentos enviados en este periodo.";
+ } else {
+ const r = rows.find((x) => x.departamento_id === dept);
+ if (!r) txt = "Envío a RRHH: pendiente de enviar (" + getDepartmentNameById(dept) + ").";
+ else if (r.estado === "enviado") { txt = "Enviado a RRHH (v" + r.version + ") el " + sbFmtDT(r.enviado_at) + (r.enviado_por_nombre ? " por " + r.enviado_por_nombre : "") + ". Pendiente de revisión."; tone = "text-sky-800"; }
+ else if (r.estado === "devuelto") { txt = "Devuelto por RRHH: " + (r.motivo_devolucion || "sin motivo") + ". Corrige y vuelve a enviar."; tone = "text-rose-800"; }
+ else { txt = "Pagado por RRHH el " + sbFmtDT(r.resuelto_at) + ". Este envío ya no se puede modificar."; tone = "text-emerald-800"; }
+ }
+ line.textContent = txt;
+ line.className = "text-xs font-semibold " + tone;
+ } else {
+ line.classList.add("hidden");
+ }
+
+ // Bandeja de RRHH
+ if (rol !== "rrhh" && rol !== "admin_empresa") { card.classList.add("hidden"); return; }
+ card.classList.remove("hidden");
+ const canMoney = canUserViewGrossSalary(state.currentUser);
+ const list = sbEnvioDeptList();
+ let tot = { w: 0, n: 0, o: 0, h: 0 }; let pend = 0;
+ const body = list.map((d) => {
+ const r = rows.find((x) => x.departamento_id === d.id);
+ if (!r) { pend++; return '<tr class="border-t border-slate-100"><td class="py-2 pr-2 font-semibold text-slate-800">' + escapeHtml(d.name) + '</td><td class="py-2 pr-2">' + sbEstadoBadge(null) + '</td><td colspan="6" class="py-2 text-slate-400">—</td></tr>'; }
+ const rs = r.resumen_json || {};
+ if (r.estado !== "devuelto") { tot.w += Number(rs.workedDays) || 0; tot.n += Number(rs.nocturnalHours) || 0; tot.o += Number(rs.overtimeHours) || 0; tot.h += Number(rs.holidayHours) || 0; }
+ else pend++;
+ const acts = '<button type="button" data-envio-act="ver" data-id="' + r.id + '" class="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-bold hover:bg-slate-50 cursor-pointer">Ver detalle</button>' +
+ (r.estado === "enviado"
+ ? ' <button type="button" data-envio-act="devolver" data-id="' + r.id + '" class="px-2 py-1 rounded-lg border border-rose-300 text-rose-800 text-[11px] font-bold hover:bg-rose-50 cursor-pointer">Devolver</button> <button type="button" data-envio-act="pagar" data-id="' + r.id + '" class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 cursor-pointer">Marcar pagado</button>'
+ : "");
+ return '<tr class="border-t border-slate-100"><td class="py-2 pr-2 font-semibold text-slate-800">' + escapeHtml(r.departamento_nombre) + '</td><td class="py-2 pr-2">' + sbEstadoBadge(r.estado) + ' <span class="text-[11px] text-slate-500">v' + r.version + '</span></td>' +
+ '<td class="py-2 pr-2 text-right">' + (Number(rs.workedDays) || 0) + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(rs.nocturnalHours) + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(rs.overtimeHours) + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(rs.holidayHours) + '</td>' +
+ '<td class="py-2 pr-2 text-[11px] text-slate-500">' + sbFmtDT(r.enviado_at) + '</td><td class="py-2 text-right whitespace-nowrap">' + acts + '</td></tr>';
+ }).join("");
+ card.innerHTML =
+ '<div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold text-slate-900">Bandeja de RRHH · variables de ' + escapeHtml(cycle.monthName) + ' ' + cycle.year + '</h3>' +
+ '<p class="text-xs text-slate-600">Periodo ' + escapeHtml(formatDisplayDateES(cycle.startDate)) + ' → ' + escapeHtml(formatDisplayDateES(cycle.endDate)) + ' · ' + pend + ' departamento(s) pendiente(s) de enviar o devueltos.</p></div>' +
+ '<div class="flex gap-2"><button type="button" data-envio-act="refrescar" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50 cursor-pointer">Actualizar</button>' +
+ '<button type="button" data-envio-act="csv" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 cursor-pointer">Exportar consolidado CSV</button></div></div>' +
+ (sbEnvios.error ? '<p class="text-xs text-amber-800 font-semibold">No se pudo cargar la bandeja: ' + escapeHtml(sbEnvios.error) + '</p>' : '') +
+ '<div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500 uppercase tracking-wider"><th class="pb-1 pr-2">Departamento</th><th class="pb-1 pr-2">Estado</th><th class="pb-1 pr-2 text-right">Días trab.</th><th class="pb-1 pr-2 text-right">H. noct.</th><th class="pb-1 pr-2 text-right">H. extra</th><th class="pb-1 pr-2 text-right">H. festivo</th><th class="pb-1 pr-2">Enviado</th><th class="pb-1"></th></tr></thead><tbody>' + (body || '<tr><td colspan="8" class="py-3 text-slate-500">No hay departamentos con trabajadores.</td></tr>') + '</tbody>' +
+ '<tfoot><tr class="border-t-2 border-slate-300 font-bold text-slate-900"><td class="py-2 pr-2" colspan="2">Total enviado (sin devueltos)</td><td class="py-2 pr-2 text-right">' + tot.w + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(tot.n) + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(tot.o) + '</td><td class="py-2 pr-2 text-right">' + formatHoursES(tot.h) + '</td><td colspan="2"></td></tr></tfoot></table></div>' +
+ (canMoney ? '<p class="text-[11px] text-slate-500">Los importes se calculan al abrir el detalle o exportar el CSV, con las tarifas y sueldos actuales.</p>' : '');
+ if (!card._bound) {
+ card._bound = true;
+ card.addEventListener("click", (ev) => {
+ const b = ev.target.closest("[data-envio-act]");
+ if (!b) return;
+ sbEnvioAction(b.getAttribute("data-envio-act"), b.getAttribute("data-id"));
+ });
+ }
+ }
+
+ function sbEnvioAmount(line) {
+ const w = (state.workers || []).find((x) => x.id === line.workerId);
+ if (!w) return null;
+ const cy = sbEnviosCycle();
+ const c = computeWorkerVariablesForRange(w, cy.startDate, cy.endDate);
+ const mode = state.config.overtimeMode || "PAY";
+ return (Number(line.nocturnalHours) || 0) * c.noctRate +
+ (mode === "PAY" ? (Number(line.overtimeHours) || 0) * c.otRate : 0) +
+ (Number(line.holidayHours) || 0) * (Number(state.config.rates && state.config.rates.holiday) || 0);
+ }
+
+ function sbCloseEnvioModal() {
+ const ov = document.getElementById("envioDetailOverlay");
+ if (ov) ov.remove();
+ }
+
+ function sbOpenEnvioModal(html) {
+ sbCloseEnvioModal();
+ const ov = document.createElement("div");
+ ov.id = "envioDetailOverlay";
+ ov.className = "fixed inset-0 z-[9500] bg-slate-900/60 flex items-center justify-center p-4";
+ ov.innerHTML = '<div class="w-full max-w-3xl max-h-[90vh] overflow-auto bg-white rounded-2xl p-5 shadow-xl space-y-3">' + html + '</div>';
+ ov.addEventListener("click", (e) => { if (e.target === ov || e.target.closest("[data-envio-close]")) sbCloseEnvioModal(); });
+ document.body.appendChild(ov);
+ return ov;
+ }
+
+ const SB_EVENT_LABELS = { enviado: "Enviado", reenviado: "Reenviado", devuelto: "Devuelto", pagado: "Pagado" };
+
+ function sbShowEnvioDetail(row) {
+ const canMoney = canUserViewGrossSalary(state.currentUser);
+ let totalAmt = 0;
+ const lines = (Array.isArray(row.detalle_json) ? row.detalle_json : []).map((l) => {
+ const amt = canMoney ? sbEnvioAmount(l) : null;
+ if (amt) totalAmt += amt;
+ return '<tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold">' + escapeHtml(l.alias || "") + ' <span class="font-normal text-slate-500">' + escapeHtml(l.name || "") + '</span></td><td class="py-1.5 pr-2 text-right">' + (Number(l.workedDays) || 0) + '</td><td class="py-1.5 pr-2 text-right">' + formatHoursES(l.nocturnalHours) + '</td><td class="py-1.5 pr-2 text-right">' + formatHoursES(l.overtimeHours) + '</td><td class="py-1.5 pr-2 text-right">' + formatHoursES(l.holidayHours) + '</td>' +
+ (canMoney ? '<td class="py-1.5 text-right">' + (amt === null ? "—" : formatMoneyES(amt)) + '</td>' : '') + '</tr>';
+ }).join("");
+ const hist = (Array.isArray(row.historial_json) ? row.historial_json : []).map((h) =>
+ '<li>' + escapeHtml(SB_EVENT_LABELS[h.evento] || h.evento || "") + (h.version ? " v" + h.version : "") + ' · ' + escapeHtml(sbFmtDT(h.at)) + (h.nombre ? " · " + escapeHtml(h.nombre) : "") + (h.motivo ? " · motivo: " + escapeHtml(h.motivo) : "") + '</li>').join("");
+ sbOpenEnvioModal(
+ '<div class="flex items-start justify-between gap-3"><div><h3 class="text-base font-bold text-slate-900">' + escapeHtml(row.departamento_nombre) + ' · v' + row.version + ' ' + sbEstadoBadge(row.estado) + '</h3>' +
+ '<p class="text-xs text-slate-600">Periodo ' + escapeHtml(formatDisplayDateES(row.fecha_inicio)) + ' → ' + escapeHtml(formatDisplayDateES(row.fecha_fin)) + '</p></div><button type="button" data-envio-close class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cerrar</button></div>' +
+ (row.motivo_devolucion ? '<p class="text-xs font-semibold text-rose-800">Motivo de devolución: ' + escapeHtml(row.motivo_devolucion) + '</p>' : '') +
+ '<table class="w-full text-xs"><thead><tr class="text-left text-slate-500 uppercase tracking-wider"><th class="pb-1 pr-2">Trabajador</th><th class="pb-1 pr-2 text-right">Días</th><th class="pb-1 pr-2 text-right">H. noct.</th><th class="pb-1 pr-2 text-right">H. extra</th><th class="pb-1 pr-2 text-right">H. festivo</th>' + (canMoney ? '<th class="pb-1 text-right">Importe</th>' : '') + '</tr></thead><tbody>' + lines + '</tbody>' +
+ (canMoney ? '<tfoot><tr class="border-t-2 border-slate-300 font-bold"><td class="py-2" colspan="5">Total estimado</td><td class="py-2 text-right">' + formatMoneyES(totalAmt) + '</td></tr></tfoot>' : '') + '</table>' +
+ '<div><p class="text-xs font-bold text-slate-700 mb-1">Historial</p><ul class="text-xs text-slate-600 space-y-0.5 list-disc pl-4">' + hist + '</ul></div>'
+ );
+ }
+
+ function sbEnvioActionError(msg) {
+ showToast("No se pudo completar: " + msg);
+ }
+
+ async function sbEnvioResolver(row, estado, motivo) {
+ const patch = { estado };
+ if (estado === "devuelto") patch.motivo_devolucion = motivo;
+ const res = await sb.from(SB_ENVIOS_TABLE).update(patch).eq("id", row.id).eq("version", row.version).select();
+ const rows = Array.isArray(res.data) ? res.data : (res.data ? [res.data] : []);
+ if (res.error) { sbEnvioActionError(sbEnvioMsg(res.error)); return false; }
+ if (!rows.length) { sbEnvioActionError("el envío cambió mientras lo revisabas. Pulsa Actualizar y revísalo de nuevo."); await sbLoadEnvios(true); return false; }
+ await sbLoadEnvios(true);
+ return true;
+ }
+
+ async function sbEnvioAction(act, id) {
+ if (!sbEnviosActive()) return;
+ if (act === "refrescar") { await sbLoadEnvios(true); showToast("Bandeja actualizada."); return; }
+ if (act === "csv") { sbExportEnviosCsv(); return; }
+ const row = sbEnvios.rows.find((r) => r.id === id);
+ if (!row) return;
+ if (act === "ver") { sbShowEnvioDetail(row); return; }
+ if (act === "pagar") {
+ if (!confirm("¿Marcar como pagado el envío de " + row.departamento_nombre + " (v" + row.version + ")? Después ya no se podrá modificar.")) return;
+ if (await sbEnvioResolver(row, "pagado")) showToast("Marcado como pagado: " + row.departamento_nombre + ".");
+ return;
+ }
+ if (act === "devolver") {
+ const ov = sbOpenEnvioModal(
+ '<h3 class="text-base font-bold text-slate-900">Devolver ' + escapeHtml(row.departamento_nombre) + '</h3>' +
+ '<p class="text-xs text-slate-600">Indica qué debe corregir el jefe de departamento. Verá este mensaje y podrá reenviar.</p>' +
+ '<textarea id="envioMotivo" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Motivo de la devolución"></textarea>' +
+ '<p id="envioMotivoErr" class="text-xs text-rose-700 min-h-[1rem]"></p>' +
+ '<div class="flex justify-end gap-2"><button type="button" data-envio-close class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold cursor-pointer">Cancelar</button><button type="button" id="envioMotivoOk" class="px-3 py-1.5 rounded-xl bg-rose-700 text-white text-xs font-bold cursor-pointer">Devolver</button></div>'
+ );
+ document.getElementById("envioMotivoOk").addEventListener("click", async () => {
+ const motivo = document.getElementById("envioMotivo").value.trim();
+ if (!motivo) { document.getElementById("envioMotivoErr").textContent = "Escribe el motivo."; return; }
+ if (await sbEnvioResolver(row, "devuelto", motivo)) { sbCloseEnvioModal(); showToast("Devuelto a " + row.departamento_nombre + "."); }
+ else sbCloseEnvioModal();
+ });
+ }
+ }
+
+ function sbExportEnviosCsv() {
+ const cycle = sbEnviosCycle();
+ const canMoney = canUserViewGrossSalary(state.currentUser);
+ const header = ["Departamento", "Estado", "Versión", "Alias", "Nombre", "Días trabajados", "H. nocturnas", "H. extra", "H. festivo"].concat(canMoney ? ["Importe estimado"] : []);
+ const rows = [];
+ sbEnvios.rows.filter((r) => r.estado !== "devuelto").forEach((r) => {
+ (Array.isArray(r.detalle_json) ? r.detalle_json : []).forEach((l) => {
+ const amt = canMoney ? sbEnvioAmount(l) : null;
+ rows.push([r.departamento_nombre, r.estado, r.version, l.alias, l.name, l.workedDays, l.nocturnalHours, l.overtimeHours, l.holidayHours].concat(canMoney ? [amt === null ? "" : amt.toFixed(2)] : []));
+ });
+ });
+ const csv = [header].concat(rows).map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(";")).join("\n");
+ downloadFile("variables_rrhh_" + cycle.year + "_" + String(cycle.monthIndex0 + 1).padStart(2, "0") + ".csv", "text/csv;charset=utf-8;", "\uFEFF" + csv);
+ showToast("Consolidado de variables exportado en CSV.");
+ }
+
  async function sbStart(user, forcePick) {
  sbSetStatus("Cargando datos...", "info");
+ sbEnvios.key = null; sbEnvios.rows = []; sbEnvios.loadedAt = 0; sbEnvios.error = null;
  try {
  sbCtx = await sbLoadContext(user, forcePick);
  // Evita mezclar datos locales de otra empresa o centro en este navegador

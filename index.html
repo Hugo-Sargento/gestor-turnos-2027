@@ -859,6 +859,57 @@
  <div id="usersManagerList" class="space-y-2 text-xs"></div>
  </div>
 
+ <!-- Administración de GestiTurno: alta de empresas (solo superadmin) -->
+ <div id="adminEmpresasCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Administración de GestiTurno · Empresas</h2>
+ <p class="text-xs text-slate-500">Solo la ves tú. Da de alta una empresa nueva: el director recibe un correo para elegir su contraseña.</p>
+ </div>
+ <button type="button" id="adminEmpRefreshBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Actualizar</button>
+ </div>
+ <form id="adminEmpForm" class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+ <div class="font-bold text-slate-800">Alta de empresa nueva</div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="adminEmpNombre" type="text" maxlength="80" required placeholder="Nombre de la empresa" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminDirNombre" type="text" maxlength="60" required placeholder="Nombre del director" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminDirEmail" type="email" required placeholder="correo del director" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </div>
+ <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+ <label class="sm:col-span-2 font-semibold text-slate-600">Plan
+ <select id="adminPlan" class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold">
+ <option value="starter">Starter</option>
+ <option value="pro">Pro</option>
+ <option value="enterprise">Enterprise</option>
+ </select>
+ </label>
+ <label class="sm:col-span-2 font-semibold text-slate-600">Días de prueba
+ <input id="adminDias" type="number" min="1" max="365" value="14" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="sm:col-span-2 font-semibold text-slate-600">Centros
+ <input id="adminCentros" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="sm:col-span-2 font-semibold text-slate-600">Empleados
+ <input id="adminEmp" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="sm:col-span-1 font-semibold text-slate-600">Usuarios
+ <input id="adminUsr" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="sm:col-span-2 font-semibold text-slate-600">Departamentos
+ <input id="adminDep" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="sm:col-span-1 font-semibold text-slate-600">PV/dep.
+ <input id="adminPv" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ </div>
+ <div class="flex items-center justify-between gap-2">
+ <span class="text-[11px] text-slate-500">Los topes se rellenan solos según el plan y puedes ajustarlos. En Enterprise los escribes tú.</span>
+ <button type="submit" id="adminEmpBtn" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Crear empresa y enviar invitación</button>
+ </div>
+ </form>
+ <div id="adminEmpList" class="space-y-1.5 text-xs"></div>
+ </div>
+
  <!-- Gestión de Puntos de Venta y Códigos de Turno -->
  <div id="deptPosShiftManagerCard" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
@@ -6043,6 +6094,7 @@ function renderPosAndShiftManagers() {
  bindDeptManagerEvents();
  renderDeptManager();
  renderUsersManager();
+ renderAdminEmpresas();
  renderPosAndShiftManagers();
  }
 
@@ -8724,6 +8776,120 @@ renderVariablesSubmissionStatus(cycle);
  if (e.target && e.target.id === "usersRefreshBtn") { sbUsers.loaded = false; sbUsers.error = null; renderUsersManager(); }
  });
 
+ // =====================================================================
+ // ADMINISTRACIÓN DE GESTITURNO (solo superadmin): alta de empresas
+ // =====================================================================
+ const SB_PLAN_DEFECTO = {
+ starter: { centros: 1, emp: 25, usr: 5, dep: 4, pv: 2 },
+ pro: { centros: 5, emp: 150, usr: 25, dep: 8, pv: 6 },
+ enterprise: null
+ };
+ const sbAdmin = { rows: [], loaded: false, loading: false, error: null, filled: false };
+
+ function sbAdminActive() {
+ return !!(sb && sbCtx && sbReady && sbCtx.superadmin === true);
+ }
+
+ function sbAdminFillPlan() {
+ const plan = document.getElementById("adminPlan").value;
+ const d = SB_PLAN_DEFECTO[plan];
+ const ids = { adminCentros: "centros", adminEmp: "emp", adminUsr: "usr", adminDep: "dep", adminPv: "pv" };
+ Object.keys(ids).forEach((id) => { document.getElementById(id).value = d ? d[ids[id]] : ""; });
+ }
+
+ async function sbAdminLoad() {
+ if (!sbAdminActive() || sbAdmin.loading) return;
+ sbAdmin.loading = true;
+ sbAdmin.error = null;
+ try {
+ const res = await sb.functions.invoke("crear-empresa", { body: { accion: "listar" } });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ sbAdmin.rows = res.data.empresas || [];
+ sbAdmin.loaded = true;
+ } catch (err) {
+ sbAdmin.error = sbEnvioMsg(err);
+ } finally {
+ sbAdmin.loading = false;
+ }
+ renderAdminEmpresas();
+ }
+
+ function renderAdminEmpresas() {
+ const card = document.getElementById("adminEmpresasCard");
+ if (!card) return;
+ if (!sbAdminActive()) { card.classList.add("hidden"); return; }
+ card.classList.remove("hidden");
+ if (!sbAdmin.filled) { sbAdminFillPlan(); sbAdmin.filled = true; }
+ const listEl = document.getElementById("adminEmpList");
+ if (!sbAdmin.loaded && !sbAdmin.loading && !sbAdmin.error) { sbAdminLoad(); }
+ if (sbAdmin.error) { listEl.innerHTML = '<div class="text-rose-700 font-semibold">No se pudo cargar la lista: ' + escapeHtml(sbAdmin.error) + "</div>"; return; }
+ if (!sbAdmin.loaded) { listEl.innerHTML = '<div class="text-slate-500">Cargando empresas…</div>'; return; }
+ const ESTADOS = { prueba: "En prueba", activa: "Activa", solo_lectura: "Solo lectura", cancelada: "Cancelada" };
+ listEl.innerHTML = '<div class="text-[11px] font-bold text-slate-600">' + sbAdmin.rows.length + (sbAdmin.rows.length === 1 ? " empresa" : " empresas") + "</div>";
+ sbAdmin.rows.forEach((e) => {
+ const fin = e.fecha_fin_prueba ? new Date(e.fecha_fin_prueba).toLocaleDateString("es-ES") : "—";
+ const row = document.createElement("div");
+ row.className = "flex flex-wrap items-center gap-x-3 gap-y-1 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60";
+ row.innerHTML =
+ '<span class="font-bold text-slate-900">' + escapeHtml(e.nombre) + "</span>" +
+ '<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold uppercase">' + escapeHtml(e.plan_suscripcion || "") + "</span>" +
+ '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-300 font-semibold">' + escapeHtml(ESTADOS[e.estado_suscripcion] || e.estado_suscripcion || "") + "</span>" +
+ '<span class="text-slate-600">Fin de prueba: ' + escapeHtml(fin) + "</span>" +
+ '<span class="text-slate-600">Usuarios: ' + e.usuarios_activos + (e.max_usuarios ? " de " + e.max_usuarios : "") + "</span>" +
+ '<span class="text-slate-600">Empleados máx.: ' + (e.max_empleados || "sin tope") + "</span>";
+ listEl.appendChild(row);
+ });
+ }
+
+ async function sbAdminSubmit() {
+ if (!sbAdminActive()) return;
+ const btn = document.getElementById("adminEmpBtn");
+ const v = (id) => document.getElementById(id).value.trim();
+ const body = {
+ accion: "crear",
+ empresa: v("adminEmpNombre"),
+ director_nombre: v("adminDirNombre"),
+ director_email: v("adminDirEmail"),
+ plan: v("adminPlan"),
+ dias_prueba: Number(v("adminDias")),
+ max_centros: Number(v("adminCentros")),
+ max_empleados: Number(v("adminEmp")),
+ max_usuarios: Number(v("adminUsr")),
+ max_departamentos: Number(v("adminDep")),
+ max_pv_por_departamento: Number(v("adminPv")),
+ redirectTo: location.origin
+ };
+ btn.disabled = true;
+ btn.textContent = "Creando...";
+ try {
+ const res = await sb.functions.invoke("crear-empresa", { body });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ showToast("Empresa creada. Invitación enviada a " + body.director_email + ".");
+ document.getElementById("adminEmpForm").reset();
+ document.getElementById("adminDias").value = 14;
+ sbAdminFillPlan();
+ sbAdmin.loaded = false; sbAdmin.error = null;
+ } catch (err) {
+ showToast("No se pudo crear la empresa: " + sbEnvioMsg(err));
+ } finally {
+ btn.disabled = false;
+ btn.textContent = "Crear empresa y enviar invitación";
+ renderAdminEmpresas();
+ }
+ }
+
+ document.addEventListener("submit", (e) => {
+ if (e.target && e.target.id === "adminEmpForm") { e.preventDefault(); sbAdminSubmit(); }
+ });
+ document.addEventListener("change", (e) => {
+ if (e.target && e.target.id === "adminPlan") sbAdminFillPlan();
+ });
+ document.addEventListener("click", (e) => {
+ if (e.target && e.target.id === "adminEmpRefreshBtn") { sbAdmin.loaded = false; sbAdmin.error = null; renderAdminEmpresas(); }
+ });
+
  function sbBlankState() {
  const base = createInitialState();
  return {
@@ -8873,9 +9039,15 @@ renderVariablesSubmissionStatus(cycle);
  try { localStorage.setItem(centroKey, centro.id); } catch (e) {}
  }
  }
+ let esSuperadmin = false;
+ try {
+ const sa = await sb.from("superadmins").select("user_id").eq("user_id", user.id).limit(1);
+ esSuperadmin = !sa.error && !!(sa.data && sa.data.length);
+ } catch (e) { esSuperadmin = false; }
  return {
  user,
  userId: user.id,
+ superadmin: esSuperadmin,
  empresaId: access.empresa_id,
  empresaNombre: emp.data.nombre,
  plan: emp.data.plan_suscripcion,

@@ -8902,7 +8902,8 @@ renderVariablesSubmissionStatus(cycle);
 
  function sbMaybeWizard() {
  if (!sbWizNeeded() || document.getElementById("sbWizOverlay")) return;
- sbWiz.step = 1; sbWiz.invited = []; sbWiz.busy = false;
+ const saved = Math.round(Number(sbCtx.configGlobal && sbCtx.configGlobal.onboardingStep));
+ sbWiz.step = saved >= 1 && saved <= 3 ? saved : 1; sbWiz.invited = []; sbWiz.busy = false;
  const ov = document.createElement("div");
  ov.id = "sbWizOverlay";
  ov.className = "fixed inset-0 z-[9000] bg-slate-900/90 flex items-start sm:items-center justify-center p-3 overflow-y-auto";
@@ -9011,13 +9012,13 @@ renderVariablesSubmissionStatus(cycle);
  <div class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">Configuración inicial · Paso ${step} de 3</div>
  <h1 class="text-xl font-extrabold text-slate-900">${titles[step]}</h1>
  </div>
- <button type="button" id="wzSkip" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer">Saltar asistente</button>
+ <button type="button" id="wzLater" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer">Cerrar y continuar después</button>
  </div>
  ${body}
  <p id="wzMsg" class="text-xs min-h-[1rem] font-semibold"></p>
  <div class="flex items-center justify-between gap-2">
  <button type="button" id="wzBack" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer ${step === 1 ? "invisible" : ""}">Atrás</button>
- <button type="button" id="wzNext" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">${step === 3 ? "Terminar" : "Siguiente"}</button>
+ <button type="button" id="wzNext" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">${step === 3 ? (sbWiz.invited.length ? "Terminar" : "Invitar a los jefes más tarde") : "Siguiente"}</button>
  </div>
  </div>`;
  if (step === 1) {
@@ -9040,7 +9041,7 @@ renderVariablesSubmissionStatus(cycle);
  : "";
  }
 
- async function sbWizFinish(skipped) {
+ async function sbWizFinish() {
  try {
  await sbWizSaveConfig({ onboardingDone: true });
  } catch (err) {
@@ -9051,7 +9052,7 @@ renderVariablesSubmissionStatus(cycle);
  if (ov) ov.remove();
  sbUsers.loaded = false; sbUsers.error = null;
  renderAll();
- showToast(skipped ? "Asistente omitido. Puedes configurarlo todo desde la pestaña Configuración." : "Configuración inicial completada.");
+ showToast("Configuración inicial completada.");
  return true;
  }
 
@@ -9064,15 +9065,16 @@ renderVariablesSubmissionStatus(cycle);
  try {
  if (step === 1) {
  const cfg = sbWizCycleFromForm();
- await sbWizSaveConfig({ payrollCycle: cfg });
+ await sbWizSaveConfig({ payrollCycle: cfg, onboardingStep: 2 });
  clearWeeklyAssignmentCache();
  sbWiz.step = 2;
  sbWizRender();
  } else if (step === 2) {
+ await sbWizSaveConfig({ onboardingStep: 3 });
  sbWiz.step = 3;
  sbWizRender();
  } else {
- await sbWizFinish(false);
+ await sbWizFinish();
  }
  } catch (err) {
  sbWizMsg("No se pudo guardar: " + sbEnvioMsg(err), true);
@@ -9104,6 +9106,7 @@ renderVariablesSubmissionStatus(cycle);
  document.getElementById("wzInviteForm").reset();
  sbWizMsg("Invitación enviada a " + email + ".", false);
  sbWizInvitedList();
+ document.getElementById("wzNext").textContent = "Terminar";
  } catch (err) {
  sbWizMsg("No se pudo invitar: " + sbEnvioMsg(err), true);
  } finally {
@@ -9139,8 +9142,10 @@ renderVariablesSubmissionStatus(cycle);
  if (!t || !t.id && !(t.dataset && t.dataset.wzDel)) return;
  if (t.id === "wzNext") { sbWizNext(); }
  else if (t.id === "wzBack") { if (sbWiz.step > 1) { sbWiz.step -= 1; sbWizRender(); } }
- else if (t.id === "wzSkip") {
- if (window.confirm("¿Saltar el asistente? Podrás configurar todo desde la pestaña Configuración.")) sbWizFinish(true);
+ else if (t.id === "wzLater") {
+ const ov = document.getElementById("sbWizOverlay");
+ if (ov) ov.remove();
+ showToast("Cuando vuelvas a entrar, el asistente seguirá donde lo dejaste.");
  }
  else if (t.id === "wzTpl") {
  const r = sbLoadHotelTemplate();

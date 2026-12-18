@@ -37,7 +37,8 @@ Deno.serve(async (req) => {
 
     // La empresa sale del acceso del propio director, no de lo que envíe la página
     const acc = await admin.from("usuarios_accesos").select("empresa_id").eq("user_id", u.user.id).eq("rol", "admin_empresa").eq("activo", true).limit(1);
-    if (acc.error || !acc.data || !acc.data.length) return fallo("Solo el director de la empresa puede invitar usuarios.");
+    if (acc.error) return fallo("Error técnico al comprobar tu acceso: " + acc.error.message);
+    if (!acc.data || !acc.data.length) return fallo("Solo el director de la empresa puede invitar usuarios (usuario " + u.user.id + ").");
     const empresaId = acc.data[0].empresa_id as string;
 
     const est = await admin.rpc("estado_efectivo_empresa", { p_empresa: empresaId });

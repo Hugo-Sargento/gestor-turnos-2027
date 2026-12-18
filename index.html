@@ -820,7 +820,27 @@
  <div id="deptManagerList" class="space-y-1.5 text-xs"></div>
  </div>
 
-<!-- Usuarios y permisos (solo director) -->
+<!-- Datos de la empresa (solo director, lectura; edita solo el contacto) -->
+ <div id="empresaDatosCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Datos de la empresa</h2>
+ <p class="text-xs text-slate-500">Los datos fiscales los gestiona GestiTurno. Si algo no es correcto, escribe a soporte@gestiturno.com. Tú puedes cambiar la persona de contacto.</p>
+ </div>
+ </div>
+ <dl id="empresaDatosView" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs"></dl>
+ <form id="empresaContactoForm" class="flex flex-wrap items-end gap-2 text-xs border-t border-slate-100 pt-3">
+ <label class="font-semibold text-slate-600">Persona de contacto
+ <input id="empContactoNombre" type="text" maxlength="60" class="mt-0.5 block w-56 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <label class="font-semibold text-slate-600">Teléfono de contacto
+ <input id="empContactoTel" type="tel" maxlength="30" class="mt-0.5 block w-44 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ <button type="submit" id="empContactoBtn" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Guardar contacto</button>
+ </form>
+ </div>
+
+ <!-- Usuarios y permisos (solo director) -->
  <div id="usersManagerCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
  <div>
@@ -868,42 +888,75 @@
  </div>
  <button type="button" id="adminEmpRefreshBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Actualizar</button>
  </div>
- <form id="adminEmpForm" class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 space-y-2 text-xs">
+ <form id="adminEmpForm" class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 space-y-3 text-xs">
  <div class="font-bold text-slate-800">Alta de empresa nueva</div>
+ <fieldset class="space-y-2">
+ <legend class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">1. Empresa</legend>
  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
- <input id="adminEmpNombre" type="text" maxlength="80" required placeholder="Nombre de la empresa" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
- <input id="adminDirNombre" type="text" maxlength="60" required placeholder="Nombre del director" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
- <input id="adminDirEmail" type="email" required placeholder="correo del director" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminEmpNombre" type="text" maxlength="80" required placeholder="Nombre comercial" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminRazon" type="text" maxlength="120" required placeholder="Razón social" class="sm:col-span-5 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminNif" type="text" maxlength="14" required placeholder="NIF / CIF" class="sm:col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold uppercase" />
  </div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="adminDir" type="text" maxlength="160" required placeholder="Dirección fiscal" class="sm:col-span-5 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminCp" type="text" maxlength="10" required placeholder="C. postal" class="sm:col-span-2 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminCiudad" type="text" maxlength="80" required placeholder="Ciudad" class="sm:col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminProv" type="text" maxlength="80" required placeholder="Provincia" class="sm:col-span-2 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="adminPais" type="text" maxlength="60" value="España" placeholder="País" class="sm:col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminTel" type="tel" maxlength="30" placeholder="Teléfono (opcional)" class="sm:col-span-3 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminEmailFact" type="email" maxlength="120" required placeholder="Correo de facturación" class="sm:col-span-6 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </div>
+ </fieldset>
+ <fieldset class="space-y-2">
+ <legend class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">2. Director (recibe la invitación)</legend>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+ <input id="adminDirNombre" type="text" maxlength="60" required placeholder="Nombre del director" class="px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="adminDirEmail" type="email" maxlength="120" required placeholder="Correo del director" class="px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </div>
+ </fieldset>
+ <fieldset class="space-y-2">
+ <legend class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">3. Contrato</legend>
  <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
- <label class="sm:col-span-2 font-semibold text-slate-600">Plan
+ <label class="sm:col-span-3 font-semibold text-slate-600">Plan
  <select id="adminPlan" class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold">
  <option value="starter">Starter</option>
  <option value="pro">Pro</option>
  <option value="enterprise">Enterprise</option>
  </select>
  </label>
- <label class="sm:col-span-2 font-semibold text-slate-600">Días de prueba
+ <label class="sm:col-span-3 font-semibold text-slate-600">Días de prueba
  <input id="adminDias" type="number" min="1" max="365" value="14" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
+ <label class="sm:col-span-3 font-semibold text-slate-600">Cuota de implantación (€)
+ <input id="adminCuota" type="number" min="0" step="0.01" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </label>
+ </div>
+ <textarea id="adminNotas" rows="2" maxlength="1000" placeholder="Notas internas (solo las ves tú)" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold"></textarea>
+ </fieldset>
+ <details id="adminAvanzado" class="bg-white/70 border border-amber-200 rounded-lg px-3 py-2">
+ <summary class="cursor-pointer font-bold text-slate-700">4. Topes del plan (ajustes avanzados)</summary>
+ <div class="grid grid-cols-2 sm:grid-cols-10 gap-2 items-end mt-2">
  <label class="sm:col-span-2 font-semibold text-slate-600">Centros
  <input id="adminCentros" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
  <label class="sm:col-span-2 font-semibold text-slate-600">Empleados
  <input id="adminEmp" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
- <label class="sm:col-span-1 font-semibold text-slate-600">Usuarios
+ <label class="sm:col-span-2 font-semibold text-slate-600">Usuarios
  <input id="adminUsr" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
  <label class="sm:col-span-2 font-semibold text-slate-600">Departamentos
  <input id="adminDep" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
- <label class="sm:col-span-1 font-semibold text-slate-600">PV/dep.
+ <label class="sm:col-span-2 font-semibold text-slate-600">PV/dep.
  <input id="adminPv" type="number" min="1" required class="mt-0.5 w-full px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
  </label>
  </div>
+ </details>
  <div class="flex items-center justify-between gap-2">
- <span class="text-[11px] text-slate-500">Los topes se rellenan solos según el plan y puedes ajustarlos. En Enterprise los escribes tú.</span>
+ <span class="text-[11px] text-slate-500">Los topes y la cuota se rellenan según el plan y puedes ajustarlos. En Enterprise los escribes tú.</span>
  <button type="submit" id="adminEmpBtn" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Crear empresa y enviar invitación</button>
  </div>
  </form>
@@ -6095,6 +6148,7 @@ function renderPosAndShiftManagers() {
  renderDeptManager();
  renderUsersManager();
  renderAdminEmpresas();
+ renderEmpresaDatos();
  renderPosAndShiftManagers();
  }
 
@@ -8780,11 +8834,32 @@ renderVariablesSubmissionStatus(cycle);
  // ADMINISTRACIÓN DE GESTITURNO (solo superadmin): alta de empresas
  // =====================================================================
  const SB_PLAN_DEFECTO = {
- starter: { centros: 1, emp: 25, usr: 5, dep: 4, pv: 2 },
- pro: { centros: 5, emp: 150, usr: 25, dep: 8, pv: 6 },
- enterprise: null
+ starter: { centros: 1, emp: 25, usr: 5, dep: 4, pv: 2, cuota: 150 },
+ pro: { centros: 5, emp: 150, usr: 25, dep: 8, pv: 6, cuota: 390 },
+ enterprise: { centros: "", emp: "", usr: "", dep: "", pv: "", cuota: 900 }
  };
  const sbAdmin = { rows: [], loaded: false, loading: false, error: null, filled: false };
+
+ // Valida NIF (DNI), NIE y CIF españoles con su dígito o letra de control
+ function sbNormalizarNif(v) { return String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+ function sbNifValido(raw) {
+ const nif = sbNormalizarNif(raw);
+ const LETRAS = "TRWAGMYFPDXBNJZSQVHLCKE";
+ if (/^[0-9]{8}[A-Z]$/.test(nif)) return LETRAS[Number(nif.slice(0, 8)) % 23] === nif[8];
+ if (/^[XYZ][0-9]{7}[A-Z]$/.test(nif)) return LETRAS[Number("XYZ".indexOf(nif[0]) + nif.slice(1, 8)) % 23] === nif[8];
+ if (/^[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]$/.test(nif)) {
+ const d = nif.slice(1, 8).split("").map(Number);
+ let par = 0, impar = 0;
+ d.forEach((x, i) => { if (i % 2 === 1) par += x; else { const y = x * 2; impar += Math.floor(y / 10) + (y % 10); } });
+ const c = (10 - ((par + impar) % 10)) % 10;
+ const letra = "JABCDEFGHI"[c];
+ const ult = nif[8];
+ if ("PQRSNW".indexOf(nif[0]) !== -1) return ult === letra;
+ if ("ABEH".indexOf(nif[0]) !== -1) return ult === String(c);
+ return ult === String(c) || ult === letra;
+ }
+ return false;
+ }
 
  function sbAdminActive() {
  return !!(sb && sbCtx && sbReady && sbCtx.superadmin === true);
@@ -8792,9 +8867,10 @@ renderVariablesSubmissionStatus(cycle);
 
  function sbAdminFillPlan() {
  const plan = document.getElementById("adminPlan").value;
- const d = SB_PLAN_DEFECTO[plan];
- const ids = { adminCentros: "centros", adminEmp: "emp", adminUsr: "usr", adminDep: "dep", adminPv: "pv" };
- Object.keys(ids).forEach((id) => { document.getElementById(id).value = d ? d[ids[id]] : ""; });
+ const d = SB_PLAN_DEFECTO[plan] || SB_PLAN_DEFECTO.starter;
+ const ids = { adminCentros: "centros", adminEmp: "emp", adminUsr: "usr", adminDep: "dep", adminPv: "pv", adminCuota: "cuota" };
+ Object.keys(ids).forEach((id) => { document.getElementById(id).value = d[ids[id]]; });
+ document.getElementById("adminAvanzado").open = plan === "enterprise";
  }
 
  async function sbAdminLoad() {
@@ -8829,15 +8905,23 @@ renderVariablesSubmissionStatus(cycle);
  listEl.innerHTML = '<div class="text-[11px] font-bold text-slate-600">' + sbAdmin.rows.length + (sbAdmin.rows.length === 1 ? " empresa" : " empresas") + "</div>";
  sbAdmin.rows.forEach((e) => {
  const fin = e.fecha_fin_prueba ? new Date(e.fecha_fin_prueba).toLocaleDateString("es-ES") : "—";
+ let cobro = "";
+ if (e.cuota_implantacion !== null && e.cuota_implantacion !== undefined) {
+ const importe = Number(e.cuota_implantacion).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+ cobro = e.implantacion_cobrada
+ ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">Implantación ' + importe + " cobrada" + (e.fecha_cobro ? " el " + escapeHtml(new Date(e.fecha_cobro).toLocaleDateString("es-ES")) : "") + '</span><button type="button" data-admin-cobro="' + escapeAttr(e.id) + '" data-cobrada="false" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-bold cursor-pointer">Quitar cobro</button>'
+ : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Implantación ' + importe + " pendiente</span>" + '<button type="button" data-admin-cobro="' + escapeAttr(e.id) + '" data-cobrada="true" class="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-bold cursor-pointer">Marcar cobrada</button>';
+ }
  const row = document.createElement("div");
  row.className = "flex flex-wrap items-center gap-x-3 gap-y-1 border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60";
  row.innerHTML =
  '<span class="font-bold text-slate-900">' + escapeHtml(e.nombre) + "</span>" +
+ (e.razon_social ? '<span class="text-slate-600">' + escapeHtml(e.razon_social) + (e.nif ? " · " + escapeHtml(e.nif) : "") + "</span>" : "") +
  '<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold uppercase">' + escapeHtml(e.plan_suscripcion || "") + "</span>" +
  '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-300 font-semibold">' + escapeHtml(ESTADOS[e.estado_suscripcion] || e.estado_suscripcion || "") + "</span>" +
  '<span class="text-slate-600">Fin de prueba: ' + escapeHtml(fin) + "</span>" +
  '<span class="text-slate-600">Usuarios: ' + e.usuarios_activos + (e.max_usuarios ? " de " + e.max_usuarios : "") + "</span>" +
- '<span class="text-slate-600">Empleados máx.: ' + (e.max_empleados || "sin tope") + "</span>";
+ '<span class="text-slate-600">Empleados máx.: ' + (e.max_empleados || "sin tope") + "</span>" + cobro;
  listEl.appendChild(row);
  });
  }
@@ -8846,13 +8930,25 @@ renderVariablesSubmissionStatus(cycle);
  if (!sbAdminActive()) return;
  const btn = document.getElementById("adminEmpBtn");
  const v = (id) => document.getElementById(id).value.trim();
+ if (!sbNifValido(v("adminNif"))) { showToast("El NIF/CIF no es válido. Revisa los números y la letra de control."); return; }
  const body = {
  accion: "crear",
  empresa: v("adminEmpNombre"),
+ razon_social: v("adminRazon"),
+ nif: sbNormalizarNif(v("adminNif")),
+ direccion: v("adminDir"),
+ codigo_postal: v("adminCp"),
+ ciudad: v("adminCiudad"),
+ provincia: v("adminProv"),
+ pais: v("adminPais") || "España",
+ telefono: v("adminTel"),
+ email_facturacion: v("adminEmailFact"),
  director_nombre: v("adminDirNombre"),
  director_email: v("adminDirEmail"),
  plan: v("adminPlan"),
  dias_prueba: Number(v("adminDias")),
+ cuota_implantacion: Number(v("adminCuota")),
+ notas_internas: v("adminNotas"),
  max_centros: Number(v("adminCentros")),
  max_empleados: Number(v("adminEmp")),
  max_usuarios: Number(v("adminUsr")),
@@ -8869,6 +8965,7 @@ renderVariablesSubmissionStatus(cycle);
  showToast("Empresa creada. Invitación enviada a " + body.director_email + ".");
  document.getElementById("adminEmpForm").reset();
  document.getElementById("adminDias").value = 14;
+ document.getElementById("adminPais").value = "España";
  sbAdminFillPlan();
  sbAdmin.loaded = false; sbAdmin.error = null;
  } catch (err) {
@@ -8880,6 +8977,20 @@ renderVariablesSubmissionStatus(cycle);
  }
  }
 
+ async function sbAdminCobro(empresaId, cobrada) {
+ if (!sbAdminActive()) return;
+ try {
+ const res = await sb.functions.invoke("crear-empresa", { body: { accion: "cobro", empresa_id: empresaId, cobrada } });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ showToast(cobrada ? "Implantación marcada como cobrada." : "Cobro de implantación quitado.");
+ } catch (err) {
+ showToast("No se pudo actualizar el cobro: " + sbEnvioMsg(err));
+ }
+ sbAdmin.loaded = false; sbAdmin.error = null;
+ renderAdminEmpresas();
+ }
+
  document.addEventListener("submit", (e) => {
  if (e.target && e.target.id === "adminEmpForm") { e.preventDefault(); sbAdminSubmit(); }
  });
@@ -8888,6 +8999,7 @@ renderVariablesSubmissionStatus(cycle);
  });
  document.addEventListener("click", (e) => {
  if (e.target && e.target.id === "adminEmpRefreshBtn") { sbAdmin.loaded = false; sbAdmin.error = null; renderAdminEmpresas(); }
+ if (e.target && e.target.dataset && e.target.dataset.adminCobro) { sbAdminCobro(e.target.dataset.adminCobro, e.target.dataset.cobrada === "true"); }
  });
 
  // =====================================================================
@@ -9162,6 +9274,136 @@ renderVariablesSubmissionStatus(cycle);
  if (state.activeDepartmentId === id) { state.activeDepartmentId = "ALL"; state.activePosId = "ALL"; }
  saveState(); renderAll(); sbWizDeptList();
  }
+ });
+
+ // =====================================================================
+ // DATOS DE LA EMPRESA (director: lectura, edita solo el contacto) y ACEPTACIÓN DE CONDICIONES
+ // =====================================================================
+ const sbEmpDatos = { row: null, loaded: false, loading: false, error: null, filled: false };
+
+ async function sbEmpDatosLoad() {
+ if (!sb || !sbCtx || sbEmpDatos.loading) return;
+ sbEmpDatos.loading = true;
+ try {
+ const r = await sb.from("empresa_datos").select("*").eq("empresa_id", sbCtx.empresaId).maybeSingle();
+ if (r.error) throw r.error;
+ sbEmpDatos.row = r.data || null;
+ sbEmpDatos.error = null;
+ } catch (err) {
+ sbEmpDatos.row = null;
+ sbEmpDatos.error = sbEnvioMsg(err);
+ } finally {
+ sbEmpDatos.loaded = true;
+ sbEmpDatos.loading = false;
+ }
+ renderEmpresaDatos();
+ }
+
+ function renderEmpresaDatos() {
+ const card = document.getElementById("empresaDatosCard");
+ if (!card) return;
+ if (!(sb && sbCtx && sbReady && sbCtx.rol === "admin_empresa")) { card.classList.add("hidden"); return; }
+ if (!sbEmpDatos.loaded && !sbEmpDatos.loading) { sbEmpDatosLoad(); return; }
+ const d = sbEmpDatos.row;
+ if (!d) { card.classList.add("hidden"); return; }
+ card.classList.remove("hidden");
+ const item = (k, val) => '<div><dt class="font-bold text-slate-500">' + k + '</dt><dd class="text-slate-900 font-semibold">' + escapeHtml(val || "—") + "</dd></div>";
+ document.getElementById("empresaDatosView").innerHTML =
+ item("Razón social", d.razon_social) + item("NIF / CIF", d.nif) +
+ item("Dirección fiscal", [d.direccion, d.codigo_postal, d.ciudad, d.provincia, d.pais].filter(Boolean).join(", ")) +
+ item("Teléfono", d.telefono) + item("Correo de facturación", d.email_facturacion);
+ if (!sbEmpDatos.filled) {
+ document.getElementById("empContactoNombre").value = d.contacto_nombre || "";
+ document.getElementById("empContactoTel").value = d.contacto_telefono || "";
+ sbEmpDatos.filled = true;
+ }
+ }
+
+ async function sbEmpContactoSave() {
+ if (!sbEmpDatos.row) return;
+ const btn = document.getElementById("empContactoBtn");
+ const nombre = document.getElementById("empContactoNombre").value.trim().slice(0, 60);
+ const tel = document.getElementById("empContactoTel").value.trim().slice(0, 30);
+ btn.disabled = true;
+ try {
+ const r = await sb.from("empresa_datos").update({ contacto_nombre: nombre || null, contacto_telefono: tel || null }).eq("empresa_id", sbCtx.empresaId).select("empresa_id");
+ if (r.error) throw r.error;
+ if (!r.data || !r.data.length) throw new Error("No se guardó ningún cambio.");
+ sbEmpDatos.row.contacto_nombre = nombre || null; sbEmpDatos.row.contacto_telefono = tel || null;
+ showToast("Contacto guardado.");
+ } catch (err) {
+ showToast("No se pudo guardar el contacto (" + sbEnvioMsg(err) + ").");
+ } finally {
+ btn.disabled = false;
+ }
+ }
+
+ document.addEventListener("submit", (e) => {
+ if (e.target && e.target.id === "empresaContactoForm") { e.preventDefault(); sbEmpContactoSave(); }
+ });
+
+ // Aceptación de condiciones del servicio y tratamiento de datos (primera entrada del director)
+ const SB_TERMS_VERSION = "2026-12-v1";
+
+ async function sbTermsThenWizard() {
+ if (!(sb && sbCtx && sbReady && sbCtx.rol === "admin_empresa" && !sbCtx.readOnly)) { sbMaybeWizard(); return; }
+ let aceptado = true;
+ try {
+ const r = await sb.from("aceptaciones_condiciones").select("version")
+ .eq("empresa_id", sbCtx.empresaId).eq("user_id", sbCtx.userId).eq("version", SB_TERMS_VERSION).limit(1);
+ if (r.error) throw r.error;
+ aceptado = !!(r.data && r.data.length);
+ } catch (e) { aceptado = true; }
+ if (aceptado) { sbMaybeWizard(); return; }
+ sbShowTerms();
+ }
+
+ function sbShowTerms() {
+ if (document.getElementById("sbTermsOverlay")) return;
+ const ov = document.createElement("div");
+ ov.id = "sbTermsOverlay";
+ ov.className = "fixed inset-0 z-[9500] bg-slate-900/90 flex items-start sm:items-center justify-center p-3 overflow-y-auto";
+ ov.innerHTML = `
+ <div class="w-full max-w-xl bg-white rounded-2xl p-5 shadow-xl space-y-3 my-auto">
+ <div>
+ <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wider">Texto provisional · pendiente de revisión legal</div>
+ <h1 class="text-xl font-extrabold text-slate-900">Condiciones del servicio y tratamiento de datos</h1>
+ <p class="text-xs text-slate-500">${escapeHtml(sbCtx.empresaNombre || "")}</p>
+ </div>
+ <div id="termsText" class="text-xs text-slate-700 space-y-2 max-h-72 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50">
+ <p><strong>1. Servicio.</strong> GestiTurno ofrece a tu empresa una aplicación para planificar turnos, gestionar variables de nómina y vacaciones. El uso está sujeto a las condiciones del plan contratado.</p>
+ <p><strong>2. Datos de los empleados.</strong> Tu empresa es la responsable del tratamiento de los datos personales de sus empleados que se introduzcan en GestiTurno. GestiTurno actúa como encargado del tratamiento: trata esos datos solo para prestar el servicio y siguiendo las instrucciones de tu empresa.</p>
+ <p><strong>3. Seguridad y terceros.</strong> GestiTurno aplica medidas de seguridad técnicas y organizativas y solo recurre a proveedores necesarios para prestar el servicio (alojamiento y envío de correos).</p>
+ <p><strong>4. Obligaciones de tu empresa.</strong> Tu empresa informará a sus empleados del tratamiento de sus datos y asignará los accesos solo a las personas autorizadas.</p>
+ <p><strong>5. Fin del servicio.</strong> Al terminar el contrato, GestiTurno devolverá o suprimirá los datos conforme a la normativa aplicable.</p>
+ </div>
+ <label class="flex items-start gap-2 text-xs font-semibold text-slate-800"><input id="termsCheck" type="checkbox" class="mt-0.5" /> He leído y acepto, en nombre de la empresa, las condiciones del servicio y el tratamiento de datos.</label>
+ <p id="termsMsg" class="text-xs min-h-[1rem] font-semibold text-rose-700"></p>
+ <div class="text-right"><button type="button" id="termsAccept" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Aceptar y continuar</button></div>
+ </div>`;
+ document.body.appendChild(ov);
+ }
+
+ async function sbTermsAccept() {
+ const msg = document.getElementById("termsMsg");
+ const btn = document.getElementById("termsAccept");
+ if (!document.getElementById("termsCheck").checked) { msg.textContent = "Marca la casilla para aceptar."; return; }
+ btn.disabled = true;
+ msg.textContent = "";
+ try {
+ const r = await sb.from("aceptaciones_condiciones").insert({ user_id: sbCtx.userId, empresa_id: sbCtx.empresaId, version: SB_TERMS_VERSION });
+ if (r.error && r.error.code !== "23505") throw r.error;
+ const ov = document.getElementById("sbTermsOverlay");
+ if (ov) ov.remove();
+ sbMaybeWizard();
+ } catch (err) {
+ msg.textContent = "No se pudo guardar la aceptación: " + sbEnvioMsg(err);
+ btn.disabled = false;
+ }
+ }
+
+ document.addEventListener("click", (e) => {
+ if (e.target && e.target.id === "termsAccept") sbTermsAccept();
  });
 
  function sbBlankState() {
@@ -9741,7 +9983,7 @@ renderVariablesSubmissionStatus(cycle);
  sbSetStatus(sbModeLabel() + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");
  if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
- sbMaybeWizard();
+ sbTermsThenWizard();
  } catch (err) {
  console.error("Error cargando desde Supabase:", err);
  sbReady = false;

@@ -8890,6 +8890,275 @@ renderVariablesSubmissionStatus(cycle);
  if (e.target && e.target.id === "adminEmpRefreshBtn") { sbAdmin.loaded = false; sbAdmin.error = null; renderAdminEmpresas(); }
  });
 
+ // =====================================================================
+ // ASISTENTE DE PRIMERA CONFIGURACIÓN (solo director, una vez por empresa)
+ // Paso 1 ciclo de nómina, paso 2 departamentos, paso 3 jefes. Se marca como hecho en config_global_json.onboardingDone.
+ // =====================================================================
+ const sbWiz = { step: 1, invited: [], busy: false };
+
+ function sbWizNeeded() {
+ return !!(sb && sbCtx && sbReady && sbCtx.rol === "admin_empresa" && !sbCtx.readOnly && !(sbCtx.configGlobal && sbCtx.configGlobal.onboardingDone === true));
+ }
+
+ function sbMaybeWizard() {
+ if (!sbWizNeeded() || document.getElementById("sbWizOverlay")) return;
+ sbWiz.step = 1; sbWiz.invited = []; sbWiz.busy = false;
+ const ov = document.createElement("div");
+ ov.id = "sbWizOverlay";
+ ov.className = "fixed inset-0 z-[9000] bg-slate-900/90 flex items-start sm:items-center justify-center p-3 overflow-y-auto";
+ document.body.appendChild(ov);
+ sbWizRender();
+ }
+
+ function sbWizMsg(text, bad) {
+ const el = document.getElementById("wzMsg");
+ if (!el) return;
+ el.textContent = text || "";
+ el.className = "text-xs min-h-[1rem] font-semibold " + (bad ? "text-rose-700" : "text-emerald-700");
+ }
+
+ async function sbWizSaveConfig(extra) {
+ const merged = { ...(sbCtx.configGlobal || {}), ...extra };
+ const res = await sb.from("empresas").update({ config_global_json: merged }).eq("id", sbCtx.empresaId).select("config_global_json");
+ if (res.error) throw res.error;
+ if (!res.data || !res.data.length) throw new Error("No tienes permiso para guardar la configuración.");
+ sbCtx.configGlobal = res.data[0].config_global_json || merged;
+ }
+
+ function sbWizCycleFromForm() {
+ const mode = document.getElementById("wzMode").value;
+ if (mode === "CALENDAR_MONTH") return { mode, startDay: 1, endDay: 31, spansPreviousMonth: false };
+ const end = Math.min(28, Math.max(1, Math.round(Number(document.getElementById("wzEndDay").value) || 15)));
+ return { mode: "CUSTOM_CUTOFF", startDay: end + 1, endDay: end, spansPreviousMonth: true };
+ }
+
+ function sbWizCyclePreview() {
+ const cfg = sbWizCycleFromForm();
+ document.getElementById("wzEndDayWrap").classList.toggle("hidden", cfg.mode === "CALENDAR_MONTH");
+ document.getElementById("wzPreview").textContent = "Las variables de nómina de cada mes se cierran " + payrollCycleDescLabel(cfg) + ".";
+ }
+
+ function sbWizDeptList() {
+ const depts = state.departments || [];
+ const max = sbCtx.maxDepartamentos;
+ const info = document.getElementById("wzDeptInfo");
+ if (info) info.textContent = max ? depts.length + " de " + max + " departamentos del plan" : depts.length + (depts.length === 1 ? " departamento" : " departamentos");
+ const box = document.getElementById("wzDeptList");
+ if (!box) return;
+ box.innerHTML = depts.map((d) => {
+ const n = (state.workers || []).filter((w) => w.departmentId === d.id).length;
+ return '<div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"><span class="font-bold text-slate-900">' + escapeHtml(d.name) + '</span><button type="button" data-wz-del="' + escapeAttr(d.id) + '" class="px-1.5 py-0.5 rounded text-rose-700 hover:bg-rose-50 font-bold cursor-pointer" title="Quitar departamento">✕</button></div>';
+ }).join("");
+ }
+
+ function sbWizRender() {
+ const ov = document.getElementById("sbWizOverlay");
+ if (!ov) return;
+ const step = sbWiz.step;
+ const titles = { 1: "Ciclo de nómina", 2: "Departamentos", 3: "Jefes de departamento" };
+ let body = "";
+ if (step === 1) {
+ body = `
+ <p class="text-sm text-slate-600">Elige entre qué días se cierran las variables de nómina. Vale para toda la empresa.</p>
+ <div class="flex flex-wrap items-end gap-3 text-xs">
+ <div>
+ <label for="wzMode" class="block font-semibold text-slate-700 mb-1">Tipo de ciclo</label>
+ <select id="wzMode" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900">
+ <option value="CUSTOM_CUTOFF">Corte personalizado (ej. 16→15)</option>
+ <option value="CALENDAR_MONTH">Mes natural (1 al fin de mes)</option>
+ </select>
+ </div>
+ <div id="wzEndDayWrap">
+ <label for="wzEndDay" class="block font-semibold text-slate-700 mb-1">Último día del ciclo (1-28)</label>
+ <input id="wzEndDay" type="number" min="1" max="28" class="w-24 px-2.5 py-1.5 rounded-xl border border-slate-300 font-semibold text-slate-900" />
+ </div>
+ </div>
+ <p id="wzPreview" class="text-sm text-slate-800 font-semibold"></p>`;
+ } else if (step === 2) {
+ body = `
+ <p class="text-sm text-slate-600">Elige los departamentos de tu centro. Puedes cargar la plantilla de hotel o crear los tuyos, y cambiarlos después en Configuración.</p>
+ <div class="flex items-center justify-between gap-2">
+ <span id="wzDeptInfo" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200"></span>
+ <button type="button" id="wzTpl" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Cargar plantilla de hotel</button>
+ </div>
+ <form id="wzDeptForm" class="flex gap-2 text-xs">
+ <input id="wzDeptName" type="text" maxlength="40" required placeholder="Nombre del departamento" class="flex-1 px-2 py-1.5 rounded border border-slate-300 font-semibold" />
+ <button type="submit" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Añadir</button>
+ </form>
+ <div id="wzDeptList" class="space-y-1.5 text-xs"></div>`;
+ } else {
+ body = `
+ <p class="text-sm text-slate-600">Invita a cada jefe con su nombre y correo. Recibe un enlace para elegir su contraseña. Puedes saltar este paso y hacerlo más tarde en Usuarios y permisos.</p>
+ <form id="wzInviteForm" class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2 text-xs">
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+ <input id="wzName" type="text" maxlength="60" required placeholder="Nombre y apellidos" class="px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="wzEmail" type="email" required placeholder="correo@empresa.com" class="px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ </div>
+ <div class="text-[11px] font-bold text-slate-600">Departamentos que dirige <span class="font-normal text-slate-500">(sin marcar = todos)</span></div>
+ <div id="wzDeptBox" class="flex flex-wrap gap-1.5">${(state.departments || []).map((d) => '<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-300"><input type="checkbox" data-wz-dept="' + escapeAttr(d.id) + '" /> ' + escapeHtml(d.name) + "</label>").join("")}</div>
+ <div class="flex flex-wrap gap-x-4 gap-y-1">
+ <label class="inline-flex items-center gap-1 font-semibold"><input id="wzSueldos" type="checkbox" /> Ver sueldo bruto anual</label>
+ <label class="inline-flex items-center gap-1 font-semibold"><input id="wzCierre" type="checkbox" /> Cerrar nómina</label>
+ </div>
+ <div class="text-right"><button type="submit" id="wzInviteBtn" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Enviar invitación</button></div>
+ </form>
+ <div id="wzInvited" class="space-y-1 text-xs"></div>`;
+ }
+ ov.innerHTML = `
+ <div class="w-full max-w-xl bg-white rounded-2xl p-5 shadow-xl space-y-4 my-auto">
+ <div class="flex items-start justify-between gap-3">
+ <div>
+ <div class="text-[11px] font-bold text-indigo-700 uppercase tracking-wider">Configuración inicial · Paso ${step} de 3</div>
+ <h1 class="text-xl font-extrabold text-slate-900">${titles[step]}</h1>
+ </div>
+ <button type="button" id="wzSkip" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer">Saltar asistente</button>
+ </div>
+ ${body}
+ <p id="wzMsg" class="text-xs min-h-[1rem] font-semibold"></p>
+ <div class="flex items-center justify-between gap-2">
+ <button type="button" id="wzBack" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer ${step === 1 ? "invisible" : ""}">Atrás</button>
+ <button type="button" id="wzNext" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">${step === 3 ? "Terminar" : "Siguiente"}</button>
+ </div>
+ </div>`;
+ if (step === 1) {
+ const cfg = getPayrollCycleConfig();
+ document.getElementById("wzMode").value = cfg.mode === "CALENDAR_MONTH" ? "CALENDAR_MONTH" : "CUSTOM_CUTOFF";
+ document.getElementById("wzEndDay").value = cfg.mode === "CALENDAR_MONTH" ? 15 : Math.min(28, cfg.endDay);
+ sbWizCyclePreview();
+ } else if (step === 2) {
+ sbWizDeptList();
+ } else {
+ sbWizInvitedList();
+ }
+ }
+
+ function sbWizInvitedList() {
+ const box = document.getElementById("wzInvited");
+ if (!box) return;
+ box.innerHTML = sbWiz.invited.length
+ ? '<div class="font-bold text-slate-700">Invitados ahora:</div>' + sbWiz.invited.map((x) => '<div class="text-slate-700">✓ ' + escapeHtml(x.nombre) + " · " + escapeHtml(x.email) + "</div>").join("")
+ : "";
+ }
+
+ async function sbWizFinish(skipped) {
+ try {
+ await sbWizSaveConfig({ onboardingDone: true });
+ } catch (err) {
+ sbWizMsg("No se pudo guardar: " + sbEnvioMsg(err), true);
+ return false;
+ }
+ const ov = document.getElementById("sbWizOverlay");
+ if (ov) ov.remove();
+ sbUsers.loaded = false; sbUsers.error = null;
+ renderAll();
+ showToast(skipped ? "Asistente omitido. Puedes configurarlo todo desde la pestaña Configuración." : "Configuración inicial completada.");
+ return true;
+ }
+
+ async function sbWizNext() {
+ if (sbWiz.busy) return;
+ const step = sbWiz.step;
+ sbWiz.busy = true;
+ const btn = document.getElementById("wzNext");
+ if (btn) btn.disabled = true;
+ try {
+ if (step === 1) {
+ const cfg = sbWizCycleFromForm();
+ await sbWizSaveConfig({ payrollCycle: cfg });
+ clearWeeklyAssignmentCache();
+ sbWiz.step = 2;
+ sbWizRender();
+ } else if (step === 2) {
+ sbWiz.step = 3;
+ sbWizRender();
+ } else {
+ await sbWizFinish(false);
+ }
+ } catch (err) {
+ sbWizMsg("No se pudo guardar: " + sbEnvioMsg(err), true);
+ } finally {
+ sbWiz.busy = false;
+ const b2 = document.getElementById("wzNext");
+ if (b2) b2.disabled = false;
+ }
+ }
+
+ async function sbWizInvite() {
+ const btn = document.getElementById("wzInviteBtn");
+ const nombre = document.getElementById("wzName").value.trim();
+ const email = document.getElementById("wzEmail").value.trim();
+ if (!nombre || !email) { sbWizMsg("Escribe el nombre y el correo.", true); return; }
+ const body = {
+ nombre, email, rol: "encargado_centro", redirectTo: location.origin,
+ departamentos: Array.from(document.querySelectorAll("#wzDeptBox [data-wz-dept]:checked")).map((x) => x.dataset.wzDept),
+ ver_sueldos: document.getElementById("wzSueldos").checked,
+ cerrar_nomina: document.getElementById("wzCierre").checked
+ };
+ btn.disabled = true;
+ btn.textContent = "Enviando...";
+ try {
+ const res = await sb.functions.invoke("invitar-usuario", { body });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ sbWiz.invited.push({ nombre, email });
+ document.getElementById("wzInviteForm").reset();
+ sbWizMsg("Invitación enviada a " + email + ".", false);
+ sbWizInvitedList();
+ } catch (err) {
+ sbWizMsg("No se pudo invitar: " + sbEnvioMsg(err), true);
+ } finally {
+ btn.disabled = false;
+ btn.textContent = "Enviar invitación";
+ }
+ }
+
+ document.addEventListener("change", (e) => {
+ if (e.target && (e.target.id === "wzMode")) sbWizCyclePreview();
+ });
+ document.addEventListener("input", (e) => {
+ if (e.target && e.target.id === "wzEndDay") sbWizCyclePreview();
+ });
+ document.addEventListener("submit", (e) => {
+ if (!e.target) return;
+ if (e.target.id === "wzDeptForm") {
+ e.preventDefault();
+ const inp = document.getElementById("wzDeptName");
+ const dept = sbAddDepartment(inp.value, "");
+ if (!dept) { sbWizMsg("No se pudo añadir el departamento (revisa el nombre o el tope de tu plan).", true); return; }
+ inp.value = "";
+ saveState(); renderAll();
+ sbWizDeptList();
+ sbWizMsg('Departamento "' + dept.name + '" añadido.', false);
+ } else if (e.target.id === "wzInviteForm") {
+ e.preventDefault();
+ sbWizInvite();
+ }
+ });
+ document.addEventListener("click", async (e) => {
+ const t = e.target;
+ if (!t || !t.id && !(t.dataset && t.dataset.wzDel)) return;
+ if (t.id === "wzNext") { sbWizNext(); }
+ else if (t.id === "wzBack") { if (sbWiz.step > 1) { sbWiz.step -= 1; sbWizRender(); } }
+ else if (t.id === "wzSkip") {
+ if (window.confirm("¿Saltar el asistente? Podrás configurar todo desde la pestaña Configuración.")) sbWizFinish(true);
+ }
+ else if (t.id === "wzTpl") {
+ const r = sbLoadHotelTemplate();
+ if (!r.added && !r.skipped) { sbWizMsg("La plantilla de hotel ya está cargada.", true); return; }
+ saveState(); renderAll(); sbWizDeptList();
+ sbWizMsg("Plantilla cargada: " + r.added + " departamentos añadidos" + (r.skipped ? "; " + r.skipped + " no caben en tu plan." : "."), false);
+ }
+ else if (t.dataset && t.dataset.wzDel) {
+ const id = t.dataset.wzDel;
+ if ((state.departments || []).length <= 1) { sbWizMsg("Debe quedar al menos un departamento.", true); return; }
+ if ((state.workers || []).some((w) => w.departmentId === id)) { sbWizMsg("No se puede quitar: el departamento tiene empleados.", true); return; }
+ state.departments = state.departments.filter((x) => x.id !== id);
+ state.pointsOfSale = (state.pointsOfSale || []).filter((pp) => pp.departmentId !== id);
+ if (state.activeDepartmentId === id) { state.activeDepartmentId = "ALL"; state.activePosId = "ALL"; }
+ saveState(); renderAll(); sbWizDeptList();
+ }
+ });
+
  function sbBlankState() {
  const base = createInitialState();
  return {
@@ -9467,6 +9736,7 @@ renderVariablesSubmissionStatus(cycle);
  sbSetStatus(sbModeLabel() + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");
  if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
+ sbMaybeWizard();
  } catch (err) {
  console.error("Error cargando desde Supabase:", err);
  sbReady = false;

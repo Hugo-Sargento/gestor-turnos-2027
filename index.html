@@ -3,7 +3,7 @@
 <head>
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>GesTur</title>
+ <title>GestiTurno</title>
  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231E3A8A'/><text x='46' y='67' font-family='Arial, sans-serif' font-size='48' font-weight='bold' fill='white' text-anchor='middle'>GT</text><circle cx='80' cy='24' r='10' fill='%2310B981'/></svg>">
  <script src="https://cdn.tailwindcss.com"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -331,7 +331,7 @@
  <div>
  <div class="flex items-center gap-2 flex-wrap">
  <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
- GesTur
+ GestiTurno
  </h1>
  <span id="headerVersionBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
  v2027.8-v25.0.7
@@ -3956,7 +3956,7 @@ const _weeklyFtCache = new Map();
  let html = `
  <div class="border-b-2 border-slate-900 pb-2.5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
  <div>
- <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">GesTur — Cuadrante Operativo</div>
+ <div class="text-[11px] font-bold uppercase tracking-wider text-sky-800">GestiTurno — Cuadrante Operativo</div>
  <h4 class="text-base sm:text-lg font-extrabold text-slate-900">${escapeHtml(titleMap[reportType] || "Informe Anual")}</h4>
  </div>
  <div class="text-xs font-semibold text-slate-600">
@@ -5692,7 +5692,7 @@ function sbDeptCanEdit() {
  const depts = state.departments || (state.departments = []);
  const max = sbCtx && sbCtx.maxDepartamentos;
  if (max && depts.length >= max) {
- showToast("Tu plan permite hasta " + max + " departamentos por centro. Contacta con GesTur para ampliarlo.");
+ showToast("Tu plan permite hasta " + max + " departamentos por centro. Contacta con GestiTurno para ampliarlo.");
  return null;
  }
  const clean = String(name || "").trim();
@@ -5908,7 +5908,7 @@ function renderPosAndShiftManagers() {
  if (!Array.isArray(state.pointsOfSale)) state.pointsOfSale = [];
  const maxPv = sbCtx && sbCtx.maxPvPorDepto;
  if (maxPv && state.pointsOfSale.filter((p) => p.departmentId === departmentId).length >= maxPv) {
- showToast("Tu plan permite hasta " + maxPv + " puntos de venta por departamento. Contacta con GesTur para ampliarlo.");
+ showToast("Tu plan permite hasta " + maxPv + " puntos de venta por departamento. Contacta con GestiTurno para ampliarlo.");
  return;
  }
  state.pointsOfSale.push({
@@ -8123,7 +8123,7 @@ renderVariablesSubmissionStatus(cycle);
  ov.innerHTML = `
  <form id="sbLoginForm" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-4">
  <div>
- <h1 class="text-xl font-extrabold text-slate-900">GesTur</h1>
+ <h1 class="text-xl font-extrabold text-slate-900">GestiTurno</h1>
  <p class="text-xs text-slate-500 mt-0.5">Inicia sesión para acceder a tus cuadrantes.</p>
  </div>
  <div>
@@ -8668,10 +8668,10 @@ renderVariablesSubmissionStatus(cycle);
  if (!sbCtx) return;
  let text = "", cls = "";
  if (sbCtx.subRO) {
- text = "La suscripción de tu empresa ha vencido: puedes consultar y exportar, pero no modificar. Contacta con GesTur para reactivarla.";
+ text = "La suscripción de tu empresa ha vencido: puedes consultar y exportar, pero no modificar. Contacta con GestiTurno para reactivarla.";
  cls = "bg-rose-600 text-white";
  } else if (sbCtx.subTrial && sbCtx.subDias !== null && sbCtx.subDias <= 7 && sbCtx.rol === "admin_empresa") {
- text = "Tu periodo de prueba termina en " + sbCtx.subDias + (sbCtx.subDias === 1 ? " día" : " días") + ". Contacta con GesTur para activar tu plan y no perder la edición.";
+ text = "Tu periodo de prueba termina en " + sbCtx.subDias + (sbCtx.subDias === 1 ? " día" : " días") + ". Contacta con GestiTurno para activar tu plan y no perder la edición.";
  cls = "bg-amber-400 text-slate-900";
  }
  if (!text) return;
@@ -8700,7 +8700,7 @@ renderVariablesSubmissionStatus(cycle);
  if (!emp.data) { const e = new Error("No se encontró la empresa de tu usuario."); e.sbAccess = true; throw e; }
  if (emp.data.activa === false) { const e = new Error("La empresa está desactivada. Contacta con el administrador."); e.sbAccess = true; throw e; }
  const sub = sbSubscriptionInfo(emp.data);
- if (sub.estado === "bloqueada") { const e = new Error("La suscripción de tu empresa está cancelada. Contacta con GesTur para reactivarla."); e.sbAccess = true; throw e; }
+ if (sub.estado === "bloqueada") { const e = new Error("La suscripción de tu empresa está cancelada. Contacta con GestiTurno para reactivarla."); e.sbAccess = true; throw e; }
  const pv = await sb.from("puntos_venta")
  .select("id, nombre, codigo_corto")
  .eq("empresa_id", access.empresa_id)

@@ -832,6 +832,30 @@
  <button type="button" id="usersRefreshBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Actualizar</button>
  </div>
  </div>
+ <form id="inviteUserForm" class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2 text-xs">
+ <div class="font-bold text-slate-800">Invitar a una persona nueva</div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="inviteName" type="text" maxlength="60" required placeholder="Nombre y apellidos" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <input id="inviteEmail" type="email" required placeholder="correo@empresa.com" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold" />
+ <select id="inviteRol" class="sm:col-span-4 px-2 py-1.5 rounded border border-slate-300 bg-white font-semibold">
+ <option value="encargado_centro">Jefe / encargado</option>
+ <option value="rrhh">RRHH</option>
+ <option value="lectura">Solo lectura</option>
+ </select>
+ </div>
+ <div id="inviteJefeBox" class="space-y-1.5">
+ <div class="text-[11px] font-bold text-slate-600">Departamentos que dirige <span class="font-normal text-slate-500">(sin marcar = todos)</span></div>
+ <div id="inviteDeptBox" class="flex flex-wrap gap-1.5"></div>
+ <div class="flex flex-wrap gap-x-4 gap-y-1">
+ <label class="inline-flex items-center gap-1 font-semibold"><input id="inviteSueldos" type="checkbox" /> Ver sueldo bruto anual</label>
+ <label class="inline-flex items-center gap-1 font-semibold"><input id="inviteCierre" type="checkbox" /> Cerrar nómina</label>
+ </div>
+ </div>
+ <div class="flex items-center justify-between gap-2">
+ <span class="text-[11px] text-slate-500">La persona recibe un correo con un enlace para elegir su contraseña.</span>
+ <button type="submit" id="inviteBtn" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Enviar invitación</button>
+ </div>
+ </form>
  <div id="usersManagerList" class="space-y-2 text-xs"></div>
  </div>
 
@@ -8056,6 +8080,18 @@ renderVariablesSubmissionStatus(cycle);
  }
  };
 
+ // El enlace de invitación o de recuperar contraseña trae el tipo en la dirección; hay que leerlo antes de que el SDK la limpie
+ const sbLinkInfo = (function () {
+ const out = { type: "", error: "" };
+ try {
+ const h = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+ const t = h.get("type");
+ if (t === "invite" || t === "recovery") out.type = t;
+ if (h.get("error")) out.error = h.get("error_code") === "otp_expired" ? "El enlace ha caducado. Pide una invitación nueva al director o usa Recuperar contraseña." : "El enlace no es válido. Pide una invitación nueva al director.";
+ } catch (e) {}
+ return out;
+ })();
+
  const sb = (window.supabase && typeof window.supabase.createClient === "function")
  ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { storage: sbAuthStorage, persistSession: true, autoRefreshToken: true } })
  : null;
@@ -8140,6 +8176,7 @@ renderVariablesSubmissionStatus(cycle);
  </div>
  <p id="sbLoginError" class="text-xs text-rose-700 min-h-[1rem]"></p>
  <button type="submit" id="sbLoginBtn" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Entrar</button>
+ <button type="button" id="sbForgotBtn" class="w-full text-xs font-semibold text-slate-600 hover:text-slate-900 underline cursor-pointer">¿Has olvidado tu contraseña?</button>
  </form>`;
  document.body.appendChild(ov);
  const errEl = document.getElementById("sbLoginError");
@@ -8151,6 +8188,17 @@ renderVariablesSubmissionStatus(cycle);
  document.getElementById("sbPassword").focus();
  }
  document.getElementById("sbKeepSession").checked = sbPersistMode() === "1";
+ document.getElementById("sbForgotBtn").addEventListener("click", async () => {
+ const emailVal = document.getElementById("sbEmail").value.trim();
+ if (!emailVal) { errEl.textContent = "Escribe tu correo y vuelve a pulsar."; return; }
+ try {
+ const r = await sb.auth.resetPasswordForEmail(emailVal, { redirectTo: location.origin });
+ if (r.error) throw r.error;
+ errEl.textContent = "Si ese correo tiene cuenta, te hemos enviado un enlace para elegir una contraseña nueva.";
+ } catch (err) {
+ errEl.textContent = "No se pudo enviar el correo: " + (err && err.message ? err.message : err);
+ }
+ });
  document.getElementById("sbLoginForm").addEventListener("submit", async (ev) => {
  ev.preventDefault();
  const btn = document.getElementById("sbLoginBtn");
@@ -8173,6 +8221,57 @@ renderVariablesSubmissionStatus(cycle);
  errEl.textContent = "No se pudo iniciar sesión: " + (err && err.message ? err.message : err);
  btn.disabled = false;
  btn.textContent = "Entrar";
+ }
+ });
+ }
+
+
+ function sbShowSetPassword(user) {
+ const old = document.getElementById("sbPassOverlay");
+ if (old) old.remove();
+ const ov = document.createElement("div");
+ ov.id = "sbPassOverlay";
+ ov.className = "fixed inset-0 z-[10000] bg-slate-900/95 flex items-center justify-center p-4";
+ ov.innerHTML = `
+ <form id="sbPassForm" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl space-y-4">
+ <div>
+ <h1 class="text-xl font-extrabold text-slate-900">Elige tu contraseña</h1>
+ <p class="text-xs text-slate-500 mt-0.5">${escapeHtml((user && user.email) || "")}</p>
+ </div>
+ <div>
+ <label for="sbNewPass" class="block text-xs font-semibold text-slate-700 mb-1">Contraseña nueva (mínimo 8 caracteres)</label>
+ <input id="sbNewPass" type="password" autocomplete="new-password" minlength="8" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+ </div>
+ <div>
+ <label for="sbNewPass2" class="block text-xs font-semibold text-slate-700 mb-1">Repite la contraseña</label>
+ <input id="sbNewPass2" type="password" autocomplete="new-password" minlength="8" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+ </div>
+ <p id="sbPassError" class="text-xs text-rose-700 min-h-[1rem]"></p>
+ <button type="submit" id="sbPassBtn" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Guardar y entrar</button>
+ </form>`;
+ document.body.appendChild(ov);
+ document.getElementById("sbNewPass").focus();
+ document.getElementById("sbPassForm").addEventListener("submit", async (ev) => {
+ ev.preventDefault();
+ const errEl = document.getElementById("sbPassError");
+ const btn = document.getElementById("sbPassBtn");
+ const p1 = document.getElementById("sbNewPass").value;
+ const p2 = document.getElementById("sbNewPass2").value;
+ errEl.textContent = "";
+ if (p1.length < 8) { errEl.textContent = "La contraseña debe tener al menos 8 caracteres."; return; }
+ if (p1 !== p2) { errEl.textContent = "Las dos contraseñas no coinciden."; return; }
+ btn.disabled = true;
+ btn.textContent = "Guardando...";
+ try {
+ const res = await sb.auth.updateUser({ password: p1 });
+ if (res.error) throw res.error;
+ ov.remove();
+ sbSafe(() => history.replaceState(null, "", location.pathname + location.search));
+ await sbStart((res.data && res.data.user) || user);
+ } catch (err) {
+ errEl.textContent = "No se pudo guardar la contraseña: " + (err && err.message ? err.message : err);
+ btn.disabled = false;
+ btn.textContent = "Guardar y entrar";
  }
  });
  }
@@ -8494,6 +8593,7 @@ renderVariablesSubmissionStatus(cycle);
  if (info) info.textContent = sbCtx.maxUsuarios ? activos + " de " + sbCtx.maxUsuarios + " usuarios del plan" : activos + (activos === 1 ? " usuario activo" : " usuarios activos");
  if (sbUsers.error) { listEl.innerHTML = '<div class="text-rose-700 font-semibold">No se pudo cargar la lista: ' + escapeHtml(sbUsers.error) + "</div>"; return; }
  if (!sbUsers.loaded) { listEl.innerHTML = '<div class="text-slate-500">Cargando usuarios…</div>'; return; }
+ renderInviteDepts();
  listEl.innerHTML = "";
  sbUsers.rows.forEach((r) => {
  const px = r.permisos_extra || {};
@@ -8531,6 +8631,55 @@ renderVariablesSubmissionStatus(cycle);
  });
  }
 
+
+ function renderInviteDepts() {
+ const box = document.getElementById("inviteDeptBox");
+ if (!box) return;
+ const prev = new Set(Array.from(box.querySelectorAll("[data-i-dept]:checked")).map((x) => x.dataset.iDept));
+ box.innerHTML = (state.departments || []).map((d) => '<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-slate-300"><input type="checkbox" data-i-dept="' + escapeAttr(d.id) + '"' + (prev.has(d.id) ? " checked" : "") + " /> " + escapeHtml(d.name) + "</label>").join("") || '<span class="text-slate-500">No hay departamentos en este centro.</span>';
+ const rolSel = document.getElementById("inviteRol");
+ const jefeBox = document.getElementById("inviteJefeBox");
+ if (rolSel && jefeBox) jefeBox.classList.toggle("hidden", rolSel.value !== "encargado_centro");
+ }
+
+ async function sbInviteSubmit() {
+ if (!sbUsersActive()) return;
+ const btn = document.getElementById("inviteBtn");
+ const nombre = document.getElementById("inviteName").value.trim();
+ const email = document.getElementById("inviteEmail").value.trim();
+ const rol = document.getElementById("inviteRol").value;
+ if (!nombre || !email) { showToast("Escribe el nombre y el correo."); return; }
+ const body = { nombre, email, rol, redirectTo: location.origin };
+ if (rol === "encargado_centro") {
+ body.departamentos = Array.from(document.querySelectorAll("#inviteDeptBox [data-i-dept]:checked")).map((x) => x.dataset.iDept);
+ body.ver_sueldos = document.getElementById("inviteSueldos").checked;
+ body.cerrar_nomina = document.getElementById("inviteCierre").checked;
+ }
+ btn.disabled = true;
+ btn.textContent = "Enviando...";
+ try {
+ const res = await sb.functions.invoke("invitar-usuario", { body });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ showToast("Invitación enviada a " + email + ".");
+ document.getElementById("inviteUserForm").reset();
+ sbUsers.loaded = false; sbUsers.error = null;
+ } catch (err) {
+ showToast("No se pudo invitar: " + sbEnvioMsg(err));
+ } finally {
+ btn.disabled = false;
+ btn.textContent = "Enviar invitación";
+ renderUsersManager();
+ }
+ }
+
+ document.addEventListener("submit", (e) => {
+ if (e.target && e.target.id === "inviteUserForm") { e.preventDefault(); sbInviteSubmit(); }
+ });
+ document.addEventListener("change", (e) => {
+ if (e.target && e.target.id === "inviteRol") renderInviteDepts();
+ });
+
  async function sbUserSave(r, row) {
  if (!sbUsersActive()) return;
  const isSelf = r.user_id === sbCtx.userId;
@@ -8555,13 +8704,13 @@ renderVariablesSubmissionStatus(cycle);
  btn.disabled = true;
  try {
  const res = await sb.from(SB_USERS_TABLE)
- .update({ rol, activo, nombre_visible: nombre || null, permisos_extra: px, centros_permitidos_ids: centros })
+ .update({ rol, activo, nombre_visible: nombre, permisos_extra: px, centros_permitidos_ids: centros })
  .eq("empresa_id", sbCtx.empresaId)
  .eq("user_id", r.user_id)
  .select("user_id");
  if (res.error) throw res.error;
  if (!res.data || !res.data.length) throw new Error("No se guardó ningún cambio.");
- r.rol = rol; r.activo = activo; r.nombre_visible = nombre || null; r.permisos_extra = px; r.centros_permitidos_ids = centros;
+ r.rol = rol; r.activo = activo; r.nombre_visible = nombre; r.permisos_extra = px; r.centros_permitidos_ids = centros;
  showToast("Usuario guardado. Los cambios se aplican la próxima vez que esa persona entre.");
  } catch (err) {
  showToast("No se pudo guardar el usuario (" + sbEnvioMsg(err) + ").");
@@ -9268,8 +9417,9 @@ renderVariablesSubmissionStatus(cycle);
  }
  try {
  const { data } = await sb.auth.getSession();
- if (data && data.session) await sbStart(data.session.user);
- else sbShowLogin();
+ if (data && data.session && sbLinkInfo.type) sbShowSetPassword(data.session.user);
+ else if (data && data.session) await sbStart(data.session.user);
+ else sbShowLogin(sbLinkInfo.error || "");
  } catch (err) {
  sbShowLogin("No se pudo comprobar la sesión: " + (err && err.message ? err.message : err));
  }

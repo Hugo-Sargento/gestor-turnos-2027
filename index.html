@@ -879,6 +879,23 @@
  <div id="usersManagerList" class="space-y-2 text-xs"></div>
  </div>
 
+ <!-- Acceso de soporte de GestiTurno (solo director) -->
+ <div id="soporteCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+ <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+ <div>
+ <h2 class="text-base font-bold text-slate-900">Acceso de soporte de GestiTurno</h2>
+ <p class="text-xs text-slate-500">Si necesitas ayuda, puedes permitir que el equipo de GestiTurno entre en tu empresa para ver lo mismo que ves tú. Es solo de lectura: no puede cambiar nada ni ver los sueldos. Se desactiva solo cuando acaba el tiempo que elijas, y puedes apagarlo cuando quieras.</p>
+ </div>
+ <button type="button" id="soporteRefreshBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-800 border border-slate-300 hover:bg-slate-50 cursor-pointer">Actualizar</button>
+ </div>
+ <div id="soporteEstado" class="text-xs"></div>
+ <div id="soporteBotones" class="flex flex-wrap items-center gap-2 text-xs"></div>
+ <div>
+ <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">Registro de entradas de soporte</div>
+ <div id="soporteLog" class="text-xs space-y-1"></div>
+ </div>
+ </div>
+
  <!-- Administración de GestiTurno: alta de empresas (solo superadmin) -->
  <div id="adminEmpresasCard" class="hidden lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
@@ -6149,6 +6166,7 @@ function renderPosAndShiftManagers() {
  renderUsersManager();
  renderAdminEmpresas();
  renderEmpresaDatos();
+ renderSoporte();
  renderPosAndShiftManagers();
  }
 
@@ -8223,6 +8241,7 @@ renderVariablesSubmissionStatus(cycle);
  sbEnvios.key = null; sbEnvios.rows = []; sbEnvios.loadedAt = 0;
  clearTimeout(sbPushTimer);
  try { await sb.auth.signOut(); } catch (e) {}
+ sbSoporteSet(null);
  sbRowId = null;
  sbUpdatedAt = null;
  sbCtx = null;
@@ -8921,7 +8940,7 @@ renderVariablesSubmissionStatus(cycle);
  '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-300 font-semibold">' + escapeHtml(ESTADOS[e.estado_suscripcion] || e.estado_suscripcion || "") + "</span>" +
  '<span class="text-slate-600">Fin de prueba: ' + escapeHtml(fin) + "</span>" +
  '<span class="text-slate-600">Usuarios: ' + e.usuarios_activos + (e.max_usuarios ? " de " + e.max_usuarios : "") + "</span>" +
- '<span class="text-slate-600">Empleados máx.: ' + (e.max_empleados || "sin tope") + "</span>" + cobro;
+ '<span class="text-slate-600">Empleados máx.: ' + (e.max_empleados || "sin tope") + "</span>" + cobro + sbAdminSoporteHtml(e);
  listEl.appendChild(row);
  });
  }
@@ -8977,6 +8996,12 @@ renderVariablesSubmissionStatus(cycle);
  }
  }
 
+ function sbAdminSoporteHtml(e) {
+ if (!e.soporte_hasta) return '<span class="text-slate-400">Soporte no activado</span>';
+ return '<span class="px-2 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200 font-semibold">Soporte permitido hasta ' + escapeHtml(sbFmtFechaHora(e.soporte_hasta)) + '</span>' +
+ '<button type="button" data-admin-soporte="' + escapeAttr(e.id) + '" class="px-2 py-0.5 rounded border border-fuchsia-300 bg-white hover:bg-fuchsia-50 text-fuchsia-900 font-bold cursor-pointer">Entrar en modo soporte</button>';
+ }
+
  async function sbAdminCobro(empresaId, cobrada) {
  if (!sbAdminActive()) return;
  try {
@@ -9000,6 +9025,153 @@ renderVariablesSubmissionStatus(cycle);
  document.addEventListener("click", (e) => {
  if (e.target && e.target.id === "adminEmpRefreshBtn") { sbAdmin.loaded = false; sbAdmin.error = null; renderAdminEmpresas(); }
  if (e.target && e.target.dataset && e.target.dataset.adminCobro) { sbAdminCobro(e.target.dataset.adminCobro, e.target.dataset.cobrada === "true"); }
+ if (e.target && e.target.dataset && e.target.dataset.adminSoporte) { sbSoporteEntrar(e.target.dataset.adminSoporte); }
+ });
+
+ // =====================================================================
+ // ACCESO DE SOPORTE (solo lectura)
+ // El director activa un permiso con duración; con él activo, el administrador de GestiTurno entra con un acceso
+ // de rol "lectura" que caduca solo. Cada entrada queda registrada y el director la ve. La base de datos impide cualquier cambio.
+ // =====================================================================
+ const SB_SOPORTE_KEY = "gt_soporte_empresa";
+ const sbSoporte = { loaded: false, loading: false, error: null, hasta: null, log: [], busy: false };
+ let sbSoporteAviso = "";
+
+ function sbSoporteGet() { try { return sessionStorage.getItem(SB_SOPORTE_KEY) || ""; } catch (e) { return ""; } }
+ function sbSoporteSet(id) { try { if (id) sessionStorage.setItem(SB_SOPORTE_KEY, id); else sessionStorage.removeItem(SB_SOPORTE_KEY); } catch (e) {} }
+
+ function sbFmtFechaHora(iso) {
+ const d = new Date(iso);
+ if (isNaN(d.getTime())) return "";
+ return d.toLocaleDateString("es-ES") + " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+ }
+
+ function sbSoporteActive() {
+ return !!(sb && sbCtx && sbReady && sbCtx.rol === "admin_empresa" && !sbCtx.soporte);
+ }
+
+ async function sbSoporteLoad() {
+ if (!sbSoporteActive() || sbSoporte.loading) return;
+ sbSoporte.loading = true;
+ sbSoporte.error = null;
+ try {
+ const a = await sb.from("soporte_autorizaciones").select("hasta").eq("empresa_id", sbCtx.empresaId).maybeSingle();
+ if (a.error) throw a.error;
+ const l = await sb.from("soporte_accesos").select("id, entrada, salida, modo").eq("empresa_id", sbCtx.empresaId).order("entrada", { ascending: false }).limit(20);
+ if (l.error) throw l.error;
+ sbSoporte.hasta = a.data && a.data.hasta ? a.data.hasta : null;
+ sbSoporte.log = Array.isArray(l.data) ? l.data : [];
+ sbSoporte.loaded = true;
+ } catch (err) {
+ sbSoporte.error = sbEnvioMsg(err);
+ } finally {
+ sbSoporte.loading = false;
+ }
+ renderSoporte();
+ }
+
+ function renderSoporte() {
+ const card = document.getElementById("soporteCard");
+ if (!card) return;
+ if (!sbSoporteActive()) { card.classList.add("hidden"); return; }
+ card.classList.remove("hidden");
+ if (!sbSoporte.loaded && !sbSoporte.loading && !sbSoporte.error) { sbSoporteLoad(); }
+ const estado = document.getElementById("soporteEstado");
+ const botones = document.getElementById("soporteBotones");
+ const log = document.getElementById("soporteLog");
+ if (sbSoporte.error) {
+ estado.innerHTML = '<span class="text-rose-700 font-semibold">No se pudo cargar el estado: ' + escapeHtml(sbSoporte.error) + "</span>";
+ botones.innerHTML = ""; log.innerHTML = "";
+ return;
+ }
+ if (!sbSoporte.loaded) { estado.innerHTML = '<span class="text-slate-500">Cargando…</span>'; botones.innerHTML = ""; log.innerHTML = ""; return; }
+ const activo = !!(sbSoporte.hasta && new Date(sbSoporte.hasta).getTime() > Date.now());
+ estado.innerHTML = activo
+ ? '<span class="px-2 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200 font-bold">Activado hasta ' + escapeHtml(sbFmtFechaHora(sbSoporte.hasta)) + "</span>"
+ : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-bold">Desactivado: GestiTurno no puede entrar en tu empresa</span>';
+ const dis = sbSoporte.busy ? " disabled" : "";
+ const opt = (h, t) => '<button type="button" data-soporte-activar="' + h + '"' + dis + ' class="px-2.5 py-1 rounded-lg font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">' + t + "</button>";
+ botones.innerHTML = '<span class="font-semibold text-slate-600">' + (activo ? "Cambiar duración:" : "Permitir acceso durante:") + "</span>" +
+ opt(24, "24 horas") + opt(168, "7 días") + opt(720, "30 días") +
+ (activo ? '<button type="button" data-soporte-off="1"' + dis + ' class="px-2.5 py-1 rounded-lg font-bold bg-white text-rose-700 border border-rose-300 hover:bg-rose-50 cursor-pointer">Desactivar ahora</button>' : "");
+ if (!sbSoporte.log.length) { log.innerHTML = '<div class="text-slate-500">Todavía no ha entrado nadie de GestiTurno.</div>'; return; }
+ log.innerHTML = "";
+ sbSoporte.log.forEach((r) => {
+ const d = document.createElement("div");
+ d.className = "flex flex-wrap gap-x-3 border border-slate-200 rounded-lg px-3 py-1.5 bg-slate-50/60";
+ d.innerHTML = '<span class="font-bold text-slate-800">Soporte GestiTurno</span><span class="text-slate-600">Entró: ' + escapeHtml(sbFmtFechaHora(r.entrada)) + "</span>" +
+ '<span class="text-slate-600">' + (r.salida ? "Salió: " + escapeHtml(sbFmtFechaHora(r.salida)) : "Sigue dentro o no cerró la sesión") + "</span>" +
+ '<span class="text-slate-500">Solo lectura</span>';
+ log.appendChild(d);
+ });
+ }
+
+ async function sbSoporteCambiar(horas) {
+ if (!sbSoporteActive() || sbSoporte.busy) return;
+ sbSoporte.busy = true; renderSoporte();
+ try {
+ const r = horas ? await sb.rpc("soporte_activar", { p_empresa_id: sbCtx.empresaId, p_horas: horas }) : await sb.rpc("soporte_desactivar", { p_empresa_id: sbCtx.empresaId });
+ if (r.error) throw r.error;
+ showToast(horas ? "Acceso de soporte activado." : "Acceso de soporte desactivado.");
+ } catch (err) {
+ showToast("No se pudo cambiar el acceso de soporte (" + sbEnvioMsg(err) + ").");
+ }
+ sbSoporte.busy = false;
+ sbSoporte.loaded = false; sbSoporte.error = null;
+ renderSoporte();
+ }
+
+ // Entrada del administrador de GestiTurno en una empresa (modo soporte, solo lectura)
+ async function sbSoporteEntrar(empresaId) {
+ if (!sbAdminActive()) return;
+ try {
+ const res = await sb.functions.invoke("soporte", { body: { accion: "entrar", empresa_id: empresaId } });
+ if (res.error) throw new Error(res.error.message || "no se pudo contactar con el servidor");
+ if (!res.data || res.data.ok !== true) throw new Error((res.data && res.data.error) || "respuesta no válida");
+ clearTimeout(sbPushTimer);
+ if (sbReady) { try { await sbPush(); } catch (e) {} }
+ sbSoporteSet(empresaId);
+ location.reload();
+ } catch (err) {
+ showToast("No se pudo entrar en modo soporte: " + sbEnvioMsg(err));
+ sbAdmin.loaded = false; sbAdmin.error = null;
+ renderAdminEmpresas();
+ }
+ }
+
+ async function sbSoporteSalir() {
+ if (!sbCtx || !sbCtx.soporte) return;
+ const empresaId = sbCtx.empresaId;
+ try { await sb.functions.invoke("soporte", { body: { accion: "salir", empresa_id: empresaId } }); } catch (e) {}
+ sbSoporteSet(null);
+ try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SB_SCOPE_KEY); } catch (e) {}
+ location.reload();
+ }
+
+ function sbRenderSoporteBanner() {
+ const old = document.getElementById("sbSoporteBanner");
+ if (old) old.remove();
+ if (!sbCtx || !sbCtx.soporte) return;
+ const b = document.createElement("div");
+ b.id = "sbSoporteBanner";
+ b.className = "w-full flex flex-wrap items-center justify-center gap-3 text-xs font-bold px-3 py-1.5 bg-fuchsia-700 text-white";
+ const t = document.createElement("span");
+ t.textContent = "MODO SOPORTE GESTITURNO · Estás viendo " + sbCtx.empresaNombre + " en solo lectura" + (sbCtx.soporteHasta ? " · permiso hasta " + sbFmtFechaHora(sbCtx.soporteHasta) : "");
+ const btn = document.createElement("button");
+ btn.type = "button"; btn.id = "sbSoporteSalirBtn";
+ btn.className = "px-2.5 py-0.5 rounded bg-white text-fuchsia-900 font-bold cursor-pointer";
+ btn.textContent = "Salir del modo soporte";
+ btn.addEventListener("click", sbSoporteSalir);
+ b.appendChild(t); b.appendChild(btn);
+ document.body.prepend(b);
+ }
+
+ document.addEventListener("click", (e) => {
+ const t = e.target;
+ if (!t) return;
+ if (t.id === "soporteRefreshBtn") { sbSoporte.loaded = false; sbSoporte.error = null; renderSoporte(); }
+ if (t.dataset && t.dataset.soporteActivar) sbSoporteCambiar(Number(t.dataset.soporteActivar));
+ if (t.dataset && t.dataset.soporteOff) sbSoporteCambiar(0);
  });
 
  // =====================================================================
@@ -9487,6 +9659,7 @@ renderVariablesSubmissionStatus(cycle);
 
  function sbModeLabel() {
  if (!sbCtx) return "";
+ if (sbCtx.soporte) return "Modo soporte (solo lectura) • ";
  if (sbCtx.subRO) return "Solo lectura (suscripción vencida) • ";
  if (sbCtx.readOnly) return "Solo lectura • ";
  if (sbCtx.subTrial && sbCtx.subDias !== null) return "Prueba: " + sbCtx.subDias + (sbCtx.subDias === 1 ? " día" : " días") + " • ";
@@ -9514,11 +9687,40 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  async function sbLoadContext(user, forcePick) {
- const acc = await sb.from("usuarios_accesos")
+ // Modo soporte: el administrador de GestiTurno entra en la empresa que eligió, solo si su permiso sigue vigente
+ const soporteEmpresa = sbSoporteGet();
+ let soporteAcceso = null;
+ if (soporteEmpresa) {
+ const sq = await sb.from("usuarios_accesos")
+ .select("empresa_id, rol, centros_permitidos_ids, permisos_extra, nombre_visible, soporte, expira_en")
+ .eq("user_id", user.id)
+ .eq("empresa_id", soporteEmpresa)
+ .eq("activo", true);
+ if (!sq.error && sq.data) {
+ soporteAcceso = sq.data.find((r) => r.soporte === true && r.expira_en && new Date(r.expira_en).getTime() > Date.now()) || null;
+ }
+ if (!soporteAcceso) {
+ sbSoporteSet(null);
+ sbSoporteAviso = "El acceso de soporte ha terminado o el director lo ha desactivado. Has vuelto a tu empresa.";
+ }
+ }
+ let acc;
+ if (soporteAcceso) {
+ acc = { data: [soporteAcceso], error: null };
+ } else {
+ acc = await sb.from("usuarios_accesos")
+ .select("empresa_id, rol, centros_permitidos_ids, permisos_extra, nombre_visible, soporte")
+ .eq("user_id", user.id)
+ .eq("activo", true);
+ if (acc.error && acc.error.code === "42703") {
+ acc = await sb.from("usuarios_accesos")
  .select("empresa_id, rol, centros_permitidos_ids, permisos_extra, nombre_visible")
  .eq("user_id", user.id)
  .eq("activo", true);
+ }
  if (acc.error) throw acc.error;
+ acc = { data: (acc.data || []).filter((r) => r.soporte !== true), error: null };
+ }
  if (!acc.data || !acc.data.length) {
  { const e = new Error("Tu usuario no tiene ninguna empresa asignada. Pide acceso al administrador."); e.sbAccess = true; throw e; }
  }
@@ -9531,6 +9733,7 @@ renderVariablesSubmissionStatus(cycle);
  if (!emp.data) { const e = new Error("No se encontró la empresa de tu usuario."); e.sbAccess = true; throw e; }
  if (emp.data.activa === false) { const e = new Error("La empresa está desactivada. Contacta con el administrador."); e.sbAccess = true; throw e; }
  const sub = sbSubscriptionInfo(emp.data);
+ if (sub.estado === "bloqueada" && soporteAcceso) { const e = new Error("Esa empresa está cancelada o desactivada: no se puede abrir en modo soporte."); e.sbSoporte = true; throw e; }
  if (sub.estado === "bloqueada") { const e = new Error("La suscripción de tu empresa está cancelada. Contacta con GestiTurno para reactivarla."); e.sbAccess = true; throw e; }
  const pv = await sb.from("puntos_venta")
  .select("id, nombre, codigo_corto")
@@ -9543,7 +9746,7 @@ renderVariablesSubmissionStatus(cycle);
  }
  if (!centros.length) { const e = new Error("No tienes ningún centro asignado en tu empresa."); e.sbAccess = true; throw e; }
  let centro = null;
- const centroKey = SB_CENTRO_KEY + ":" + user.id;
+ const centroKey = SB_CENTRO_KEY + ":" + user.id + (soporteAcceso ? ":soporte:" + access.empresa_id : "");
  if (centros.length === 1) {
  centro = centros[0];
  } else {
@@ -9563,14 +9766,16 @@ renderVariablesSubmissionStatus(cycle);
  return {
  user,
  userId: user.id,
- superadmin: esSuperadmin,
+ superadmin: esSuperadmin && !soporteAcceso,
+ soporte: !!soporteAcceso,
+ soporteHasta: soporteAcceso ? soporteAcceso.expira_en : null,
  empresaId: access.empresa_id,
  empresaNombre: emp.data.nombre,
  plan: emp.data.plan_suscripcion,
  maxCentros: emp.data.max_centros,
  configGlobal: emp.data.config_global_json || {},
  rol: access.rol,
- readOnly: sub.estado === "solo_lectura" || access.rol === "lectura" || access.rol === "rrhh",
+ readOnly: !!soporteAcceso || sub.estado === "solo_lectura" || access.rol === "lectura" || access.rol === "rrhh",
  subRO: sub.estado === "solo_lectura",
  subEstado: sub.estado,
  subTrial: sub.enPrueba,
@@ -9980,6 +10185,8 @@ renderVariablesSubmissionStatus(cycle);
  const ov = document.getElementById("sbLoginOverlay");
  if (ov) ov.remove();
  sbRenderSubBanner();
+ sbRenderSoporteBanner();
+ if (sbSoporteAviso) { const av = sbSoporteAviso; sbSoporteAviso = ""; showToast(av); }
  sbSetStatus(sbModeLabel() + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");
  if (sw) sw.classList.toggle("hidden", sbCtx.numCentros < 2);
@@ -9988,6 +10195,11 @@ renderVariablesSubmissionStatus(cycle);
  console.error("Error cargando desde Supabase:", err);
  sbReady = false;
  sbCtx = null;
+ if (err && err.sbSoporte) {
+ sbSoporteSet(null);
+ sbSoporteAviso = err.message;
+ return sbStart(user);
+ }
  if (err && err.sbAccess) { try { await sb.auth.signOut(); } catch (e) {} }
  sbShowLogin("No se pudo entrar: " + (err && err.message ? err.message : err));
  }

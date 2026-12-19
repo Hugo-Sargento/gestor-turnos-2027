@@ -76,12 +76,16 @@ Deno.serve(async (req) => {
         .select("id, nombre, plan_suscripcion, estado_suscripcion, fecha_fin_prueba, max_empleados, max_usuarios, max_centros, activa, created_at")
         .order("created_at", { ascending: false });
       if (emp.error) return fallo("No se pudo leer la lista: " + emp.error.message);
-      const acc = await admin.from("usuarios_accesos").select("empresa_id, activo");
+      const acc = await admin.from("usuarios_accesos").select("empresa_id, activo").eq("soporte", false);
       if (acc.error) return fallo("No se pudo leer los usuarios: " + acc.error.message);
       const dat = await admin.from("empresa_datos").select("empresa_id, razon_social, nif");
       if (dat.error) return fallo("No se pudo leer los datos de las empresas: " + dat.error.message);
       const con = await admin.from("empresa_contrato").select("empresa_id, cuota_implantacion, implantacion_cobrada, fecha_cobro");
       if (con.error) return fallo("No se pudo leer los contratos: " + con.error.message);
+      const sop = await admin.from("soporte_autorizaciones").select("empresa_id, hasta");
+      if (sop.error) return fallo("No se pudo leer los permisos de soporte: " + sop.error.message);
+      const soporteHasta: Record<string, string> = {};
+      (sop.data || []).forEach((r: { empresa_id: string; hasta: string }) => { if (new Date(r.hasta).getTime() > Date.now()) soporteHasta[r.empresa_id] = r.hasta; });
       const usuarios: Record<string, number> = {};
       (acc.data || []).forEach((r: { empresa_id: string; activo: boolean }) => { if (r.activo) usuarios[r.empresa_id] = (usuarios[r.empresa_id] || 0) + 1; });
       const datos: Record<string, Record<string, unknown>> = {};
@@ -91,6 +95,7 @@ Deno.serve(async (req) => {
       const empresas = (emp.data || []).map((e: Record<string, unknown>) => ({
         ...e,
         usuarios_activos: usuarios[e.id as string] || 0,
+        soporte_hasta: soporteHasta[e.id as string] || null,
         razon_social: (datos[e.id as string] || {}).razon_social || null,
         nif: (datos[e.id as string] || {}).nif || null,
         cuota_implantacion: (contratos[e.id as string] || {}).cuota_implantacion ?? null,

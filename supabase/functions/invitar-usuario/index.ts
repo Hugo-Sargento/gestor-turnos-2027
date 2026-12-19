@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     // Comprobamos el tope antes de mandar el correo para no invitar a quien luego no cabe
     const lim = await admin.from("empresas").select("max_usuarios").eq("id", empresaId).maybeSingle();
     if (lim.data && lim.data.max_usuarios) {
-      const n = await admin.from("usuarios_accesos").select("user_id", { count: "exact", head: true }).eq("empresa_id", empresaId).eq("activo", true);
+      const n = await admin.from("usuarios_accesos").select("user_id", { count: "exact", head: true }).eq("empresa_id", empresaId).eq("activo", true).eq("soporte", false);
       if ((n.count || 0) >= lim.data.max_usuarios) return fallo("Tu plan permite como máximo " + lim.data.max_usuarios + " usuarios.");
     }
 

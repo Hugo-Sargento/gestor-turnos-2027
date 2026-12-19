@@ -8234,7 +8234,7 @@ renderVariablesSubmissionStatus(cycle);
  pill = document.createElement("div");
  pill.id = "sbStatusPill";
  pill.className = "fixed bottom-3 left-3 z-[9000] flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border shadow-sm bg-white";
- pill.innerHTML = '<span id="sbStatusText"></span><button type="button" id="sbSwitchBtn" class="hidden underline text-slate-600 hover:text-slate-900 cursor-pointer">Cambiar centro</button><button type="button" id="sbLogoutBtn" class="underline text-slate-600 hover:text-slate-900 cursor-pointer">Cerrar sesión</button>';
+ pill.innerHTML = '<span id="sbStatusText"></span><button type="button" id="sbSoporteSalirPill" class="hidden underline text-fuchsia-800 hover:text-fuchsia-950 cursor-pointer">Salir del modo soporte</button><button type="button" id="sbSwitchBtn" class="hidden underline text-slate-600 hover:text-slate-900 cursor-pointer">Cambiar centro</button><button type="button" id="sbLogoutBtn" class="underline text-slate-600 hover:text-slate-900 cursor-pointer">Cerrar sesión</button>';
  document.body.appendChild(pill);
  document.getElementById("sbLogoutBtn").addEventListener("click", async () => {
  sbReady = false;
@@ -9139,13 +9139,23 @@ renderVariablesSubmissionStatus(cycle);
  }
  }
 
+ let sbSoporteSaliendo = false;
  async function sbSoporteSalir() {
- if (!sbCtx || !sbCtx.soporte) return;
+ if (!sbCtx || !sbCtx.soporte || sbSoporteSaliendo) return;
+ sbSoporteSaliendo = true;
+ ["sbSoporteSalirBtn", "sbSoporteSalirPill"].forEach((id) => { const b = document.getElementById(id); if (b) { b.disabled = true; b.textContent = "Saliendo…"; } });
  const empresaId = sbCtx.empresaId;
- try { await sb.functions.invoke("soporte", { body: { accion: "salir", empresa_id: empresaId } }); } catch (e) {}
+ // Avisa al servidor (para cerrar el registro), pero no espera más de 5 segundos: la salida no depende de la red
+ try {
+ await Promise.race([
+ sb.functions.invoke("soporte", { body: { accion: "salir", empresa_id: empresaId } }),
+ new Promise((resolve) => setTimeout(resolve, 5000))
+ ]);
+ } catch (e) {}
  sbSoporteSet(null);
  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SB_SCOPE_KEY); } catch (e) {}
- location.reload();
+ try { location.reload(); } catch (e) {}
+ setTimeout(() => { try { location.href = location.pathname; } catch (e) {} }, 1500);
  }
 
  function sbRenderSoporteBanner() {
@@ -10186,6 +10196,7 @@ renderVariablesSubmissionStatus(cycle);
  if (ov) ov.remove();
  sbRenderSubBanner();
  sbRenderSoporteBanner();
+ { const sp = document.getElementById("sbSoporteSalirPill"); if (sp) { sp.classList.toggle("hidden", !sbCtx.soporte); if (!sp.dataset.bound) { sp.dataset.bound = "1"; sp.addEventListener("click", sbSoporteSalir); } } }
  if (sbSoporteAviso) { const av = sbSoporteAviso; sbSoporteAviso = ""; showToast(av); }
  sbSetStatus(sbModeLabel() + sbCtx.empresaNombre + " — " + sbCtx.centroNombre + (user && user.email ? " • " + user.email : ""), "ok");
  const sw = document.getElementById("sbSwitchBtn");

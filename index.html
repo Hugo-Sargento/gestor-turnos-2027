@@ -8469,7 +8469,7 @@ renderVariablesSubmissionStatus(cycle);
  }
 
  let sbReadOnlyObserver = null;
- const SB_RO_ALLOW = ".tab-btn, #prevMonthBtn, #nextMonthBtn, #monthSelectorBar *, #inspectDaySelect, #yearSelect, #viewMonthBtn, #viewYearBtn, #quadrantZoomControls *, #ctxDeptFilterSelect, #ctxPosFilterSelect, #sbStatusPill *, #sbLoginOverlay *, #sbCenterOverlay *, #rrhhInboxCard *, #envioDetailOverlay *, #toastClose, [data-ro-ok]";
+ const SB_RO_ALLOW = ".tab-btn, #prevMonthBtn, #nextMonthBtn, #monthSelectorBar *, #inspectDaySelect, #yearSelect, #viewMonthBtn, #viewYearBtn, #quadrantZoomControls *, #ctxDeptFilterSelect, #ctxPosFilterSelect, #sbStatusPill *, #sbSoporteBanner *, #sbLoginOverlay *, #sbCenterOverlay *, #rrhhInboxCard *, #envioDetailOverlay *, #toastClose, [data-ro-ok]";
 
  function sbDisableForReadOnly() {
  if (!sbCtx || !sbCtx.readOnly) return;
@@ -9168,7 +9168,7 @@ renderVariablesSubmissionStatus(cycle);
  const t = document.createElement("span");
  t.textContent = "MODO SOPORTE GESTITURNO · Estás viendo " + sbCtx.empresaNombre + " en solo lectura" + (sbCtx.soporteHasta ? " · permiso hasta " + sbFmtFechaHora(sbCtx.soporteHasta) : "");
  const btn = document.createElement("button");
- btn.type = "button"; btn.id = "sbSoporteSalirBtn";
+ btn.type = "button"; btn.id = "sbSoporteSalirBtn"; btn.setAttribute("data-ro-ok", "1");
  btn.className = "px-2.5 py-0.5 rounded bg-white text-fuchsia-900 font-bold cursor-pointer";
  btn.textContent = "Salir del modo soporte";
  btn.addEventListener("click", sbSoporteSalir);
